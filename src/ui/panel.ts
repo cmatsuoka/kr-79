@@ -42,7 +42,6 @@ export class Panel {
   private selectedMask = 1;
   private selectedGroup = 0;
   private selectedVariation: Variation = 0;
-  private powered = true;
 
   constructor(engine: KryptonEngine, root: HTMLElement) {
     this.engine = engine;
@@ -118,10 +117,6 @@ export class Panel {
     this.mount('#volume-knob', this.volumeKnob);
 
     this.startButton.addEventListener('click', () => {
-      if (!this.powered) {
-        this.updateStatus();
-        return;
-      }
       if (this.engine.panel.running) {
         this.engine.stop();
       } else {
@@ -130,10 +125,6 @@ export class Panel {
     });
 
     this.introButton.addEventListener('click', () => {
-      if (!this.powered) {
-        this.updateStatus();
-        return;
-      }
       this.engine.introFill();
     });
 
@@ -274,15 +265,8 @@ export class Panel {
 
   private setVolume(position: number): void {
     const value = masterFromKnob(position);
-    const off = value === 0;
     this.engine.setMasterVolume(value);
-    if (off && this.powered) {
-      this.powered = false;
-      this.engine.stop();
-    } else if (!off && !this.powered) {
-      this.powered = true;
-    }
-    this.volumeKnob.element.classList.toggle('is-off', off);
+    this.volumeKnob.element.classList.toggle('is-off', value === 0);
     this.updateStatus();
   }
 
@@ -343,12 +327,6 @@ export class Panel {
   }
 
   private updateStatus(): void {
-    if (!this.powered) {
-      this.statusLine.textContent =
-        'POWER OFF — turn the VOLUME knob up to play.';
-      this.statusLine.classList.remove('is-error');
-      return;
-    }
     const name =
       GROUP_NAMES[this.selectedGroup]?.[this.selectedVariation] ?? 'Rhythm';
     const variation = VARIATION_NAMES[this.selectedVariation] ?? 'A';

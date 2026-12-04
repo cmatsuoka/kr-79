@@ -114,7 +114,7 @@
                   <div class="control-zone volume-zone">
                     <div class="knob-mount" id="volume-knob"></div>
                     <div class="scale-caption">
-                      <span>POWER OFF</span><span>MAX</span>
+                      <span>MIN</span><span>MAX</span>
                     </div>
                     <div class="zone-caption">VOLUME</div>
                   </div>
@@ -125,23 +125,27 @@
                       <span>INTRO / FILL IN</span>
                       <span class="intro-lamp" id="fill-lamp"></span>
                     </div>
-                    <button
-                      class="transport-button intro-button"
-                      id="intro-button"
-                      type="button"
-                      aria-label="Intro and fill in"
-                    ></button>
+                    <div class="transport-socket">
+                      <button
+                        class="transport-button intro-button"
+                        id="intro-button"
+                        type="button"
+                        aria-label="Intro and fill in"
+                      ></button>
+                    </div>
                   </div>
 
                   <div class="button-zone start-zone">
                     <div class="zone-caption">START / STOP</div>
-                    <button
-                      class="transport-button start-button"
-                      id="start-button"
-                      type="button"
-                      aria-pressed="false"
-                      aria-label="Start and stop"
-                    ></button>
+                    <div class="transport-socket">
+                      <button
+                        class="transport-button start-button"
+                        id="start-button"
+                        type="button"
+                        aria-pressed="false"
+                        aria-label="Start and stop"
+                      ></button>
+                    </div>
                   </div>
                 </div>
               </section>
