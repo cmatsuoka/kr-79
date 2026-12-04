@@ -48,8 +48,8 @@ body {
   grid-template-columns: minmax(0, 1fr);
   place-items: center;
   background:
-    radial-gradient(ellipse at 50% 8%, #43505c 0%, #252d36 44%, #12171d 80%),
-    #10151a;
+    radial-gradient(ellipse at 50% 8%, #3f4633 0%, #242a1d 44%, #11130d 80%),
+    #0f110b;
   color: #e7e1d1;
   font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
   -webkit-font-smoothing: antialiased;
@@ -58,7 +58,7 @@ body {
 
 #app {
   width: 100%;
-  max-width: 1500px;
+  max-width: 1160px;
   min-width: 0;
 }
 
@@ -324,7 +324,7 @@ body {
   padding: 0 2px;
   color: var(--print);
   font-family: var(--print-name);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
   letter-spacing: 0.045em;
   line-height: 1.03;
@@ -762,15 +762,22 @@ body {
   width: 88%;
   display: flex;
   justify-content: space-between;
-  margin-top: -8px;
+  margin-top: -20px;
   font-family: var(--print-name);
-  font-size: 9px;
+  font-size: 11px;
   letter-spacing: 0.06em;
   color: var(--print-dim);
 }
 
 .zone-caption {
   margin-top: 6px;
+}
+
+.tempo-zone .zone-caption,
+.volume-zone .zone-caption {
+  margin-top: 12px;
+  font-size: 11px;
+  font-weight: 600;
 }
 
 .switch-row {
@@ -1127,7 +1134,7 @@ body {
 .status-line,
 .footnote {
   width: 100%;
-  max-width: 1400px;
+  max-width: 1160px;
   margin: 14px auto 0;
   text-align: center;
   font-size: 12px;
