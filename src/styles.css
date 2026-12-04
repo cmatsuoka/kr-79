@@ -634,36 +634,40 @@ body {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  padding: 12px 18px 16px;
+  padding: 12px 13px 16px 12px;
 }
 
 .brand {
   height: 122px;
   margin-bottom: 50px;
+  padding-bottom: 30px;
   display: flex;
-  flex-direction: column;
-  align-items: center;
+  flex-direction: row;
+  align-items: flex-end;
   justify-content: center;
+  gap: 14px;
 }
 
 .brand-name {
-  font-family: var(--print-name);
-  font-weight: 800;
-  font-size: 55px;
-  line-height: 0.9;
-  letter-spacing: 0.09em;
-  color: #e9e2c8;
-  text-shadow:
-    0 1px 0 rgb(255 255 255 / 20%),
-    0 2px 2px rgb(0 0 0 / 55%);
+  line-height: 0;
+}
+
+.brand-name img {
+  display: block;
+  height: 60px;
+  width: auto;
+  margin-bottom: calc(30px * 25 / 770 - 60px * 10 / 869);
+  filter: drop-shadow(0 2px 2px rgb(0 0 0 / 55%));
 }
 
 .brand-sub {
-  margin-top: 8px;
-  font-family: var(--print-name);
-  font-size: 11px;
-  letter-spacing: 0.48em;
-  color: var(--print-dim);
+  line-height: 0;
+}
+
+.brand-sub img {
+  display: block;
+  height: 30px;
+  width: auto;
 }
 
 .control-deck {

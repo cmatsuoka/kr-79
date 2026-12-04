@@ -33,7 +33,7 @@ export const VOLUME_GROUP_NAMES: ReadonlyArray<string> = [
   'CYMBAL',
   'HI-HAT',
   'TOMTOM\nCONGA',
-  'RIM SHOT / COWBELL\nCLAVES',
+  'RIM SHOT\nCOWBELL / CLAVES',
 ] as const;
 
 export const VARIATION_NAMES: ReadonlyArray<string> = ['A', 'B', 'C'] as const;
