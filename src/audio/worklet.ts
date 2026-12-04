@@ -267,17 +267,10 @@ class KryptonProcessor extends AudioWorkletProcessor {
       }
       case 'variation':
         this.requestedVariation = command.variation;
+        // A bank change applies at the current step; while a group selection
+        // waits for the cycle the library folds it into that pending change,
+        // so it lands with the new group instead of the running one.
         module._kr_set_variation(this.context, command.variation);
-        // A variation change cancels the engine's queued selection. Arm it
-        // again with the new bank so a group change that waits for the cycle
-        // still lands with the variation the panel is showing.
-        if (this.selectionPending && this.panel.running) {
-          module._kr_select_rhythms(
-            this.context,
-            this.requestedButtons | APPLY_NEXT_CYCLE,
-            command.variation,
-          );
-        }
         break;
       case 'introFill':
         module._kr_intro_fill(this.context);
