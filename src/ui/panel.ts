@@ -118,8 +118,16 @@ export class Panel {
 
     this.startButton.addEventListener('click', () => {
       if (this.engine.panel.running) {
+        // The engine drops a selection that waits for the end of the cycle
+        // when it stops. Give the keys that are still pressed back to it
+        // after the stop, so the machine does not roll back to the rhythm
+        // that was sounding; a stopped transport takes them at once.
         this.engine.stop();
+        this.engine.selectGroups(this.selectedMask, this.selectedVariation);
       } else {
+        // The panel's keys are what the machine starts with, even if a
+        // pending change was cancelled before the transport stopped.
+        this.engine.selectGroups(this.selectedMask, this.selectedVariation);
         void this.engine.start();
       }
     });

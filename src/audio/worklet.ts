@@ -4,6 +4,7 @@ import createKryptonModule, {
   type KryptonModuleOptions,
 } from '../../build/krypton.mjs';
 import {
+  APPLY_NEXT_CYCLE,
   INITIAL_PANEL_STATE,
   type EngineCommand,
   type EngineEvent,
@@ -212,11 +213,11 @@ class KryptonProcessor extends AudioWorkletProcessor {
         module._kr_stop(this.context);
         break;
       case 'selectGroups':
-        this.step = 0;
-        this.stepPhase = 0;
+        // A change made while the sequencer runs finishes the current cycle
+        // on the old pattern, like the hardware and the sibling library.
         module._kr_select_rhythms(
           this.context,
-          command.buttons,
+          command.buttons | (this.panel.running ? APPLY_NEXT_CYCLE : 0),
           command.variation,
         );
         break;

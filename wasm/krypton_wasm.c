@@ -91,7 +91,7 @@ WASM_EXPORT void kr_select_group(void *ctx, int32_t group, int32_t variation)
 WASM_EXPORT void kr_select_rhythms(void *ctx, int32_t group_buttons,
                                    int32_t variation)
 {
-    krypton_select_rhythms(ctx, (uint16_t)group_buttons,
+    krypton_select_rhythms(ctx, (uint32_t)group_buttons,
                            (krypton_variation)variation);
 }
 

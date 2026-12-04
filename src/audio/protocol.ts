@@ -50,6 +50,13 @@ export const GROUP_ROWS: ReadonlyArray<ReadonlyArray<number>> = [
 
 export const Q16 = 65536;
 
+/**
+ * Schedule flag OR-ed into a rhythm selection: finish the current cycle on the
+ * old pattern, then start the new one at its first step. The library's
+ * KRYPTON_APPLY_NEXT_CYCLE, above the sixteen group bits.
+ */
+export const APPLY_NEXT_CYCLE = 0x10000;
+
 /** The tempo range of the engine, in BPM. */
 export const TEMPO_MIN = 38;
 export const TEMPO_MAX = 380;
