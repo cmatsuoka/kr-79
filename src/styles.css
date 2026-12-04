@@ -658,7 +658,7 @@ body {
   flex-direction: row;
   align-items: flex-end;
   justify-content: center;
-  gap: 14px;
+  gap: 22px;
 }
 
 .brand-name {
@@ -667,9 +667,9 @@ body {
 
 .brand-name img {
   display: block;
-  height: 60px;
+  height: 48px;
   width: auto;
-  margin-bottom: calc(30px * 25 / 770 - 60px * 10 / 869);
+  margin-bottom: calc(31px * 25 / 770 - 48px * 10 / 869);
   filter: drop-shadow(0 2px 2px rgb(0 0 0 / 55%));
 }
 
@@ -679,7 +679,7 @@ body {
 
 .brand-sub img {
   display: block;
-  height: 30px;
+  height: 31px;
   width: auto;
 }
 
