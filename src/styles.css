@@ -47,9 +47,22 @@ body {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   place-items: center;
-  background:
-    radial-gradient(ellipse at 50% 8%, #3f4633 0%, #242a1d 44%, #11130d 80%),
-    #0f110b;
+  background-color: #0b0d09;
+  background-image:
+    radial-gradient(
+      110% 70% at 50% -8%,
+      #55603f 0%,
+      #333b27 30%,
+      #1c2116 60%,
+      #0d0f0a 88%
+    ),
+    radial-gradient(
+      90% 55% at 50% 118%,
+      rgb(0 0 0 / 60%),
+      transparent 70%
+    ),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.08'/%3E%3C/svg%3E");
+  background-attachment: fixed;
   color: #e7e1d1;
   font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
   -webkit-font-smoothing: antialiased;
