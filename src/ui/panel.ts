@@ -20,7 +20,7 @@ import { Knob } from './knob';
 const DEFAULT_KNOB_POSITION = 0.72;
 const DEFAULT_SWING = 0.33;
 const DEFAULT_TEMPO = 120;
-const DEFAULT_MASTER = Q16;
+const DEFAULT_MASTER = 2 * Q16;
 
 export class Panel {
   private readonly engine: KryptonEngine;
@@ -39,8 +39,8 @@ export class Panel {
   private readonly fillLamp: HTMLElement;
   private readonly statusLine: HTMLElement;
 
-  private selectedMask = 1;
-  private selectedGroup = 0;
+  private selectedMask = 1 << 13;
+  private selectedGroup = 13;
   private selectedVariation: Variation = 0;
 
   constructor(engine: KryptonEngine, root: HTMLElement) {
@@ -216,6 +216,9 @@ export class Panel {
       const variation: Variation = value === 1 ? 1 : value === 2 ? 2 : 0;
       this.variationButtons[variation] = button;
       button.addEventListener('click', () => {
+        if (variation === this.selectedVariation) {
+          return;
+        }
         this.selectedVariation = variation;
         this.engine.setVariation(variation);
         this.renderVariation(variation);
@@ -253,10 +256,14 @@ export class Panel {
   private selectGroup(group: number, event: MouseEvent): void {
     const bit = 1 << group;
     const combine = event.shiftKey || event.ctrlKey || event.metaKey;
-    this.selectedMask = combine ? this.selectedMask ^ bit : bit;
-    if (this.selectedMask === 0) {
-      this.selectedMask = bit;
+    let nextMask = combine ? this.selectedMask ^ bit : bit;
+    if (nextMask === 0) {
+      nextMask = bit;
     }
+    if (nextMask === this.selectedMask) {
+      return;
+    }
+    this.selectedMask = nextMask;
     this.selectedGroup = highestGroup(this.selectedMask);
     this.engine.selectGroups(this.selectedMask, this.selectedVariation);
     this.renderSelection(this.selectedVariation);

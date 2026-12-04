@@ -33,7 +33,7 @@ export const VOLUME_GROUP_NAMES: ReadonlyArray<string> = [
   'CYMBAL',
   'HI-HAT',
   'TOMTOM\nCONGA',
-  'RIM SHOT\nCOWBELL\nCLAVES',
+  'RIM SHOT / COWBELL\nCLAVES',
 ] as const;
 
 export const VARIATION_NAMES: ReadonlyArray<string> = ['A', 'B', 'C'] as const;
@@ -95,7 +95,7 @@ export interface PanelState {
 }
 
 export const INITIAL_PANEL_STATE: PanelState = {
-  group: 0,
+  group: 13,
   variation: 0,
   running: false,
   lamps: 0,

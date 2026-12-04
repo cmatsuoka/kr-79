@@ -182,8 +182,8 @@ class KryptonProcessor extends AudioWorkletProcessor {
       BLOCK_FRAMES * 2,
     );
 
-    // The machine comes up with Waltz A selected and the transport stopped.
-    module._kr_select_group(this.context, 0, 0);
+    // The machine comes up with Rock 1 A selected and the transport stopped.
+    module._kr_select_group(this.context, 13, 0);
     module._kr_stop(this.context);
 
     this.emit({ type: 'ready' });

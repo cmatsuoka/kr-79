@@ -26,7 +26,7 @@ function defaultSettings(): Settings {
     tempo: 120,
     swing: Math.round(0.33 * Q16),
     swingMode: 0,
-    masterVolume: Q16,
+    masterVolume: 2 * Q16,
     groupVolumes: Array.from({ length: GROUP_COUNT }, () =>
       groupGainFromKnob(0.72),
     ),

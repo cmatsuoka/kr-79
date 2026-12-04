@@ -1,10 +1,6 @@
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const CX = 60;
 const CY = 60;
-/* The printed scale sweeps clockwise from the 0 mark at 7:30 to the MAX
-   mark at 4:30, leaving the bottom of the knob free of marks. */
-const ARC_START = -225;
-const ARC_END = 45;
 /* A large knob has twelve tick positions around a full turn, but the
    bottom-most one is absent: eleven marks run from 7:00 to 5:00. */
 const DIAL_MISSING_ANGLE = 90;
@@ -123,8 +119,11 @@ export class Knob {
       this.scaleStart = DIAL_MISSING_ANGLE + step;
       this.scaleEnd = this.scaleStart + (tickCount - 1) * step;
     } else {
-      this.scaleStart = ARC_START;
-      this.scaleEnd = ARC_END;
+      /* The small knobs mark clock hours: 30 degrees between marks,
+         from 7:00 to 5:00. */
+      const step = 30;
+      this.scaleStart = DIAL_MISSING_ANGLE + step;
+      this.scaleEnd = this.scaleStart + (tickCount - 1) * step;
     }
 
     const scale = svg('g', { class: 'knob-scale' });
@@ -204,14 +203,14 @@ export class Knob {
     if (options.endLabels !== undefined) {
       const left = svg('text', {
         x: 22,
-        y: 105,
+        y: 109,
         'text-anchor': 'middle',
         class: 'knob-end-label',
       });
       left.textContent = options.endLabels.left ?? '';
       const right = svg('text', {
         x: 98,
-        y: 105,
+        y: 109,
         'text-anchor': 'middle',
         class: 'knob-end-label',
       });
