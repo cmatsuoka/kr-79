@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="A browser recreation of a vintage preset rhythm unit."
+    />
+    <title>kr79</title>
+  </head>
+  <body>
+    <main id="app" aria-label="Vintage rhythm unit">
+      <div class="stage">
+        <div class="unit">
+          <div class="machine">
+            <div class="lid" aria-hidden="true">
+              <div class="lid-ridge"></div>
+            </div>
+
+            <div class="face">
+              <section class="left-panel" aria-label="Rhythm selection">
+                <div class="instrument-strip">
+                  <div class="instrument-knobs" id="instrument-knobs"></div>
+                  <div class="strip-caption">INSTRUMENTS VOLUME</div>
+                </div>
+
+                <div class="rhythm-block">
+                  <div class="rhythm-main">
+                    <div class="rhythm-names names-upper" id="names-upper"></div>
+                    <div class="key-grid" id="key-grid"></div>
+                    <div class="rhythm-names names-lower" id="names-lower"></div>
+                  </div>
+
+                  <div class="variation-column">
+                    <div class="variation-item">
+                      <span class="variation-letter">A</span>
+                      <button
+                        class="variation-button variation-a"
+                        type="button"
+                        data-variation="0"
+                        aria-label="Variation A"
+                        aria-pressed="false"
+                      >
+                        <span class="key-dimple" aria-hidden="true"></span>
+                      </button>
+                    </div>
+                    <div class="variation-item">
+                      <span class="variation-letter">B</span>
+                      <button
+                        class="variation-button variation-b"
+                        type="button"
+                        data-variation="1"
+                        aria-label="Variation B"
+                        aria-pressed="false"
+                      >
+                        <span class="key-dimple" aria-hidden="true"></span>
+                      </button>
+                    </div>
+                    <div class="variation-item">
+                      <span class="variation-letter">C</span>
+                      <button
+                        class="variation-button variation-c"
+                        type="button"
+                        data-variation="2"
+                        aria-label="Variation C"
+                        aria-pressed="false"
+                      >
+                        <span class="key-dimple" aria-hidden="true"></span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              <section class="right-panel" aria-label="Transport and level">
+                <div class="brand">
+                  <div class="brand-name">KR-79</div>
+                  <div class="brand-sub">RHYTHM UNIT</div>
+                </div>
+
+                <div class="control-deck">
+                  <div class="pilot" id="pilot-lamp" aria-hidden="true"></div>
+
+                  <div class="control-zone swing-zone">
+                    <div class="knob-mount" id="swing-knob"></div>
+                    <div class="switch-row">
+                      <span class="switch-label">SWING ONLY</span>
+                      <button
+                        class="swing-switch"
+                        id="swing-mode"
+                        type="button"
+                        role="switch"
+                        aria-checked="false"
+                        aria-label="Swing beat switch"
+                      >
+                        <span class="swing-switch-slot">
+                          <span class="swing-switch-lever"></span>
+                        </span>
+                      </button>
+                      <span class="switch-label">ALL RHYTHMS</span>
+                    </div>
+                    <div class="zone-caption">SWING BEAT</div>
+                  </div>
+
+                  <div class="control-zone tempo-zone">
+                    <div class="knob-mount" id="tempo-knob"></div>
+                    <div class="scale-caption">
+                      <span>SLOW</span><span>FAST</span>
+                    </div>
+                    <div class="zone-caption">TEMPO</div>
+                  </div>
+
+                  <div class="control-zone volume-zone">
+                    <div class="knob-mount" id="volume-knob"></div>
+                    <div class="scale-caption">
+                      <span>POWER OFF</span><span>MAX</span>
+                    </div>
+                    <div class="zone-caption">VOLUME</div>
+                  </div>
+
+                  <div class="button-zone intro-zone">
+                    <div class="zone-caption intro-caption">
+                      <span class="intro-lamp" id="intro-lamp"></span>
+                      <span>INTRO / FILL IN</span>
+                      <span class="intro-lamp" id="fill-lamp"></span>
+                    </div>
+                    <button
+                      class="transport-button intro-button"
+                      id="intro-button"
+                      type="button"
+                      aria-label="Intro and fill in"
+                    ></button>
+                  </div>
+
+                  <div class="button-zone start-zone">
+                    <div class="zone-caption">START / STOP</div>
+                    <button
+                      class="transport-button start-button"
+                      id="start-button"
+                      type="button"
+                      aria-pressed="false"
+                      aria-label="Start and stop"
+                    ></button>
+                  </div>
+                </div>
+              </section>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="status-line" id="status-line" role="status">
+        Press START / STOP to play.
+      </p>
+      <p class="footnote" id="footnote"></p>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

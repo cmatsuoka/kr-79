@@ -1,0 +1,321 @@
+import './worklet-env';
+import createKryptonModule, {
+  type KryptonModule,
+  type KryptonModuleOptions,
+} from '../../build/krypton.mjs';
+import {
+  INITIAL_PANEL_STATE,
+  type EngineCommand,
+  type EngineEvent,
+  type PanelState,
+  type Variation,
+} from './protocol';
+
+const BLOCK_FRAMES = 128;
+const PANEL_INTERVAL_BLOCKS = Math.max(
+  1,
+  Math.round(sampleRate / 20 / BLOCK_FRAMES),
+);
+const AUDIBLE_FLOOR = 2;
+
+interface WorkletOptions {
+  processorOptions?: {
+    wasmModule?: WebAssembly.Module;
+    wasmBinary?: ArrayBuffer;
+  };
+}
+
+type MutableKryptonModule = Partial<KryptonModule> & KryptonModuleOptions;
+
+function describe(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+class KryptonProcessor extends AudioWorkletProcessor {
+  private module: KryptonModule | null = null;
+  private context = 0;
+  private outPtr = 0;
+  private samples: Int16Array | null = null;
+  private queue: EngineCommand[] = [];
+  private wasmBinary: ArrayBuffer | undefined;
+  private building = false;
+
+  private panel: PanelState = { ...INITIAL_PANEL_STATE };
+  private lastPanel: PanelState = { ...INITIAL_PANEL_STATE };
+  private sincePanel = 0;
+  private sounding = false;
+
+  private bpm = 120;
+  private stepPhase = 0;
+  private step = 0;
+
+  constructor(options: WorkletOptions) {
+    super();
+
+    this.port.onmessage = (event: MessageEvent<EngineCommand>) => {
+      const command = event.data;
+      if (this.module === null) {
+        this.queue.push(command);
+        return;
+      }
+      this.handle(command);
+    };
+
+    const wasmModule = options.processorOptions?.wasmModule;
+    if (wasmModule !== undefined) {
+      this.build(wasmModule);
+      return;
+    }
+
+    this.wasmBinary = options.processorOptions?.wasmBinary;
+  }
+
+  process(_inputs: Float32Array[][], outputs: Float32Array[][]): boolean {
+    const module = this.module;
+    const samples = this.samples;
+    const output = outputs[0];
+
+    if (module === null || samples === null || output === undefined) {
+      if (!this.building) {
+        this.compile();
+      }
+      if (output !== undefined) {
+        for (const channel of output) {
+          channel.fill(0);
+        }
+      }
+      return true;
+    }
+
+    module._kr_process(this.context, this.outPtr, BLOCK_FRAMES);
+
+    const left = output[0];
+    const right = output[1] ?? output[0];
+    if (left === undefined || right === undefined) {
+      return true;
+    }
+
+    let audible = false;
+    for (let frame = 0; frame < BLOCK_FRAMES; frame += 1) {
+      const index = frame * 2;
+      const leftSample = samples[index] ?? 0;
+      const rightSample = samples[index + 1] ?? 0;
+      if (
+        Math.abs(leftSample) > AUDIBLE_FLOOR ||
+        Math.abs(rightSample) > AUDIBLE_FLOOR
+      ) {
+        audible = true;
+      }
+      left[frame] = leftSample / 32768;
+      right[frame] = rightSample / 32768;
+    }
+
+    this.advanceStep();
+    this.updateSounding(audible);
+
+    this.sincePanel += 1;
+    if (this.sincePanel >= PANEL_INTERVAL_BLOCKS) {
+      this.sincePanel = 0;
+      this.readPanel();
+      this.postPanel();
+    }
+
+    return true;
+  }
+
+  private build(wasmModule: WebAssembly.Module): void {
+    this.building = true;
+
+    const module: MutableKryptonModule = {
+      instantiateWasm: (
+        imports: WebAssembly.Imports,
+        receiveInstance: (instance: WebAssembly.Instance) => WebAssembly.Exports,
+      ) => {
+        const instance = new WebAssembly.Instance(wasmModule, imports);
+        return receiveInstance(instance);
+      },
+      onRuntimeInitialized: () => {
+        this.attach(module as KryptonModule);
+      },
+    };
+
+    try {
+      void createKryptonModule(module).catch((error: unknown) => {
+        this.emit({ type: 'error', message: describe(error) });
+      });
+    } catch (error: unknown) {
+      this.emit({ type: 'error', message: describe(error) });
+    }
+  }
+
+  private compile(): void {
+    this.building = true;
+
+    const wasmBinary = this.wasmBinary;
+    if (wasmBinary === undefined) {
+      this.emit({ type: 'error', message: 'the engine binary is missing' });
+      return;
+    }
+
+    createKryptonModule({ wasmBinary, locateFile: (path) => path })
+      .then((module) => {
+        this.attach(module);
+      })
+      .catch((error: unknown) => {
+        this.emit({ type: 'error', message: describe(error) });
+      });
+  }
+
+  private attach(module: KryptonModule): void {
+    const context = module._kr_create(sampleRate);
+    if (context === 0) {
+      this.emit({ type: 'error', message: 'could not allocate the engine context' });
+      return;
+    }
+
+    this.context = context;
+    this.module = module;
+    this.outPtr = module._malloc(BLOCK_FRAMES * 2 * Int16Array.BYTES_PER_ELEMENT);
+    this.samples = new Int16Array(
+      module.HEAPU8.buffer,
+      this.outPtr,
+      BLOCK_FRAMES * 2,
+    );
+
+    // The machine comes up with Waltz A selected and the transport stopped.
+    module._kr_select_group(this.context, 0, 0);
+    module._kr_stop(this.context);
+
+    this.emit({ type: 'ready' });
+    this.readPanel();
+    this.postPanel();
+
+    for (const command of this.queue) {
+      this.handle(command);
+    }
+    this.queue.length = 0;
+  }
+
+  private handle(command: EngineCommand): void {
+    const module = this.module;
+    if (module === null) {
+      return;
+    }
+
+    switch (command.type) {
+      case 'start':
+        this.step = 0;
+        this.stepPhase = 0;
+        module._kr_start(this.context);
+        break;
+      case 'stop':
+        module._kr_stop(this.context);
+        break;
+      case 'selectGroups':
+        this.step = 0;
+        this.stepPhase = 0;
+        module._kr_select_rhythms(
+          this.context,
+          command.buttons,
+          command.variation,
+        );
+        break;
+      case 'variation':
+        module._kr_set_variation(this.context, command.variation);
+        break;
+      case 'introFill':
+        module._kr_intro_fill(this.context);
+        break;
+      case 'tempo':
+        this.bpm = command.bpm;
+        module._kr_set_tempo(this.context, command.bpm);
+        break;
+      case 'swing':
+        module._kr_set_swing(this.context, command.value);
+        break;
+      case 'swingMode':
+        module._kr_set_swing_mode(this.context, command.mode);
+        break;
+      case 'masterVolume':
+        module._kr_set_master_volume(this.context, command.value);
+        break;
+      case 'groupVolume':
+        module._kr_set_group_volume(
+          this.context,
+          command.group,
+          command.value,
+        );
+        break;
+      case 'trigger':
+        module._kr_trigger(this.context, command.instrument);
+        break;
+      case 'sync':
+        break;
+    }
+
+    this.readPanel();
+    this.postPanel();
+  }
+
+  private readPanel(): void {
+    const module = this.module;
+    if (module === null) {
+      return;
+    }
+
+    const pointer = module._kr_panel_state(this.context);
+    const base = pointer >> 2;
+    const heap = module.HEAP32;
+
+    const panel = this.panel;
+    const group = heap[base] ?? 0;
+    const variation = heap[base + 1] ?? 0;
+    panel.group = group >= 0 ? group : 0;
+    panel.variation = (variation >= 0 && variation <= 2 ? variation : 0) as Variation;
+    panel.running = (heap[base + 2] ?? 0) !== 0;
+    panel.lamps = (heap[base + 3] ?? 0) >>> 0;
+    panel.stepCount = heap[base + 4] ?? 0;
+    panel.beatsPerMeasure = heap[base + 5] ?? 0;
+    panel.step = this.step;
+  }
+
+  private advanceStep(): void {
+    if (!this.panel.running) {
+      return;
+    }
+
+    const steps = Math.max(1, this.panel.stepCount || 32);
+    // Ballad alone plays at half its panel tempo, as the hardware does.
+    const bpm = this.panel.group === 1 ? this.bpm / 2 : this.bpm;
+    const stepSamples = Math.max(
+      1,
+      Math.round((sampleRate * 60) / (bpm * 4)),
+    );
+
+    this.stepPhase += BLOCK_FRAMES;
+    while (this.stepPhase >= stepSamples) {
+      this.stepPhase -= stepSamples;
+      this.step = (this.step + 1) % steps;
+    }
+  }
+
+  private updateSounding(audible: boolean): void {
+    if (this.panel.running || audible) {
+      this.sounding = true;
+    } else {
+      this.sounding = false;
+    }
+  }
+
+  private postPanel(): void {
+    this.lastPanel = { ...this.panel };
+    this.emit({ type: 'panel', state: { ...this.panel } });
+    this.emit({ type: 'sounding', on: this.sounding });
+  }
+
+  private emit(event: EngineEvent): void {
+    this.port.postMessage(event);
+  }
+}
+
+registerProcessor('krypton-processor', KryptonProcessor);
