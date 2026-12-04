@@ -18,6 +18,12 @@ const PANEL_INTERVAL_BLOCKS = Math.max(
   Math.round(sampleRate / 20 / BLOCK_FRAMES),
 );
 const AUDIBLE_FLOOR = 2;
+const GROUP_BUTTON_MASK = 0xffff;
+
+/** The group the engine's priority rules pick from a button mask. */
+function highestGroup(mask: number): number {
+  return 31 - Math.clz32(mask & GROUP_BUTTON_MASK);
+}
 
 interface WorkletOptions {
   processorOptions?: {
@@ -49,6 +55,11 @@ class KryptonProcessor extends AudioWorkletProcessor {
   private bpm = 120;
   private stepPhase = 0;
   private step = 0;
+
+  /** The selection the panel asked for, and whether it still waits a cycle. */
+  private requestedButtons = 1 << 13;
+  private requestedVariation: Variation = 0;
+  private selectionPending = false;
 
   constructor(options: WorkletOptions) {
     super();
@@ -186,6 +197,9 @@ class KryptonProcessor extends AudioWorkletProcessor {
     // The machine comes up with Rock 1 A selected and the transport stopped.
     module._kr_select_group(this.context, 13, 0);
     module._kr_stop(this.context);
+    this.requestedButtons = 1 << 13;
+    this.requestedVariation = 0;
+    this.selectionPending = false;
 
     this.emit({ type: 'ready' });
     this.readPanel();
@@ -205,24 +219,65 @@ class KryptonProcessor extends AudioWorkletProcessor {
 
     switch (command.type) {
       case 'start':
+        // Starting drops the engine's queued change; hand it the selection
+        // the panel is holding so the machine starts with the pressed keys.
+        if (this.selectionPending) {
+          module._kr_select_rhythms(
+            this.context,
+            this.requestedButtons,
+            this.requestedVariation,
+          );
+          this.selectionPending = false;
+        }
         this.step = 0;
         this.stepPhase = 0;
         module._kr_start(this.context);
         break;
       case 'stop':
         module._kr_stop(this.context);
+        // The engine throws away a change that waits for the cycle wrap when
+        // it stops. A stopped transport takes the pressed keys at once, so
+        // the machine does not roll back to the rhythm that was sounding.
+        if (this.selectionPending) {
+          module._kr_select_rhythms(
+            this.context,
+            this.requestedButtons,
+            this.requestedVariation,
+          );
+          this.selectionPending = false;
+        }
         break;
-      case 'selectGroups':
-        // A change made while the sequencer runs finishes the current cycle
-        // on the old pattern, like the hardware and the sibling library.
+      case 'selectGroups': {
+        // A change to another group made while the sequencer runs finishes
+        // the current cycle on the old pattern, like the hardware and the
+        // sibling library. A bank change on the group already playing takes
+        // over at the current step, as the A/B/C buttons do on the panel.
+        const running = this.panel.running;
+        const groupChanged =
+          highestGroup(command.buttons) !== this.panel.group;
+        this.requestedButtons = command.buttons;
+        this.requestedVariation = command.variation;
         module._kr_select_rhythms(
           this.context,
-          command.buttons | (this.panel.running ? APPLY_NEXT_CYCLE : 0),
+          command.buttons | (running && groupChanged ? APPLY_NEXT_CYCLE : 0),
           command.variation,
         );
+        this.selectionPending = running && groupChanged;
         break;
+      }
       case 'variation':
+        this.requestedVariation = command.variation;
         module._kr_set_variation(this.context, command.variation);
+        // A variation change cancels the engine's queued selection. Arm it
+        // again with the new bank so a group change that waits for the cycle
+        // still lands with the variation the panel is showing.
+        if (this.selectionPending && this.panel.running) {
+          module._kr_select_rhythms(
+            this.context,
+            this.requestedButtons | APPLY_NEXT_CYCLE,
+            command.variation,
+          );
+        }
         break;
       case 'introFill':
         module._kr_intro_fill(this.context);
@@ -278,6 +333,14 @@ class KryptonProcessor extends AudioWorkletProcessor {
     panel.stepCount = heap[base + 4] ?? 0;
     panel.beatsPerMeasure = heap[base + 5] ?? 0;
     panel.step = this.step;
+
+    if (
+      this.selectionPending &&
+      panel.group === highestGroup(this.requestedButtons) &&
+      panel.variation === this.requestedVariation
+    ) {
+      this.selectionPending = false;
+    }
   }
 
   private advanceStep(): void {

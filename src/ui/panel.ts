@@ -224,9 +224,9 @@ export class Panel {
       const variation: Variation = value === 1 ? 1 : value === 2 ? 2 : 0;
       this.variationButtons[variation] = button;
       button.addEventListener('click', () => {
-        if (variation === this.selectedVariation) {
-          return;
-        }
+        // Always hand the bank over, even when the panel already shows it:
+        // the panel's idea and the engine's can differ while a change waits
+        // for the end of the cycle.
         this.selectedVariation = variation;
         this.engine.setVariation(variation);
         this.renderVariation(variation);
