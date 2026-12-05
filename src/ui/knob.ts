@@ -145,9 +145,9 @@ export class Knob {
       r: '72%',
     });
     bodyGradient.append(
-      svg('stop', { offset: '0%', 'stop-color': '#545553' }),
-      svg('stop', { offset: '48%', 'stop-color': '#202120' }),
-      svg('stop', { offset: '100%', 'stop-color': '#050605' }),
+      svg('stop', { offset: '0%', 'stop-color': '#6b6c68' }),
+      svg('stop', { offset: '48%', 'stop-color': '#363733' }),
+      svg('stop', { offset: '100%', 'stop-color': '#161715' }),
     );
     const capGradient = svg('radialGradient', {
       id: `knob-cap-${Math.random().toString(36).slice(2)}`,
@@ -156,9 +156,9 @@ export class Knob {
       r: '70%',
     });
     capGradient.append(
-      svg('stop', { offset: '0%', 'stop-color': '#3e3f3d' }),
-      svg('stop', { offset: '70%', 'stop-color': '#111211' }),
-      svg('stop', { offset: '100%', 'stop-color': '#000000' }),
+      svg('stop', { offset: '0%', 'stop-color': '#565753' }),
+      svg('stop', { offset: '70%', 'stop-color': '#232420' }),
+      svg('stop', { offset: '100%', 'stop-color': '#10110f' }),
     );
     defs.append(bodyGradient, capGradient);
     root.append(defs);

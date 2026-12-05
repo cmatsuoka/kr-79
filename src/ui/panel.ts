@@ -37,6 +37,7 @@ const INSTRUMENT_MODE_REVERB = 2;
 
 /** Where the six instrument knobs keep their three sets of positions. */
 const INSTRUMENT_STORAGE_KEY = 'kr79.instrument-positions.v2';
+const FX_STORAGE_KEY = 'kr79.fx-enabled';
 
 /**
  * How long a key has to be held down before the press counts as a long
@@ -169,6 +170,7 @@ export class Panel {
     this.buildNames(namesLower, GROUP_ROWS[1] ?? []);
     this.buildKeyGrid(keyGrid);
     this.buildVariationButtons();
+    this.restoreFxState();
     this.restoreInstrumentPositions();
     this.buildInstrumentKnobs(instrumentKnobs);
     this.applyInstrumentPositions();
@@ -249,6 +251,7 @@ export class Panel {
 
     this.fxButton.addEventListener('click', () => {
       this.engine.setEffectsEnabled(!this.engine.fxEnabled);
+      this.saveFxState();
       this.renderFx();
     });
 
@@ -576,6 +579,30 @@ export class Panel {
         // Private browsing and a full quota both make storage unavailable.
       }
     }, 1000);
+  }
+
+  private restoreFxState(): void {
+    let raw: string | null = null;
+    try {
+      raw = window.localStorage.getItem(FX_STORAGE_KEY);
+    } catch {
+      return;
+    }
+    if (raw === null) {
+      return;
+    }
+    this.engine.setEffectsEnabled(raw === 'on');
+  }
+
+  private saveFxState(): void {
+    try {
+      window.localStorage.setItem(
+        FX_STORAGE_KEY,
+        this.engine.fxEnabled ? 'on' : 'off',
+      );
+    } catch {
+      // Private browsing and a full quota both make storage unavailable.
+    }
   }
 
   private applyInstrumentPositions(): void {
