@@ -1,8 +1,11 @@
 /**
- * The A/B/C bank of a rhythm group. `3` is the unlatched state: no A/B/C
- * button is pressed, which selects the group's bank 0 intro/fill-in loop.
+ * The A/B/C buttons of a rhythm group, as a bit mask. Bit 0 is A, bit 1 is B
+ * and bit 2 is C, so several buttons can be held at once. The engine resolves
+ * a mixed mask to the highest bank (C before B before A), as the panel's
+ * priority chain does. Zero is the unlatched state: no A/B/C button is pressed,
+ * which selects the group's bank 0 intro/fill-in loop.
  */
-export type Variation = 0 | 1 | 2 | 3;
+export type Variation = number;
 
 /**
  * The sixteen front-panel rhythm groups, in the engine's panel order. The
@@ -43,7 +46,36 @@ export const VOLUME_GROUP_NAMES: ReadonlyArray<string> = [
 export const VARIATION_NAMES: ReadonlyArray<string> = ['A', 'B', 'C'] as const;
 
 /** No A/B/C button latched; the group's bank 0 intro/fill-in loop plays. */
-export const VARIATION_NONE = 3;
+export const VARIATION_NONE = 0x00;
+export const VARIATION_A = 0x01;
+export const VARIATION_B = 0x02;
+export const VARIATION_C = 0x04;
+export const VARIATION_MASK = VARIATION_A | VARIATION_B | VARIATION_C;
+
+/** The single-button mask of the A/B/C button at `index` (0..2). */
+export function variationBit(index: number): Variation {
+  return index === 0 ? VARIATION_A : index === 1 ? VARIATION_B : VARIATION_C;
+}
+
+/** The index (0..2) of the winning bank in a mask, or -1 when none is held. */
+export function variationIndex(mask: Variation): number {
+  if ((mask & VARIATION_C) !== 0) {
+    return 2;
+  }
+  if ((mask & VARIATION_B) !== 0) {
+    return 1;
+  }
+  if ((mask & VARIATION_A) !== 0) {
+    return 0;
+  }
+  return -1;
+}
+
+/** The single bank the engine resolves a mask to, or VARIATION_NONE. */
+export function variationWinner(mask: Variation): Variation {
+  const index = variationIndex(mask);
+  return index < 0 ? VARIATION_NONE : variationBit(index);
+}
 
 export const UPPER_GROUPS: ReadonlyArray<number> = [8, 9, 10, 11, 12, 13, 14, 15];
 export const LOWER_GROUPS: ReadonlyArray<number> = [0, 1, 2, 3, 4, 5, 6, 7];
@@ -110,7 +142,7 @@ export interface PanelState {
 
 export const INITIAL_PANEL_STATE: PanelState = {
   group: 13,
-  variation: 0,
+  variation: VARIATION_A,
   running: false,
   lamps: 0,
   stepCount: 32,

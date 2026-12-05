@@ -59,10 +59,10 @@ body {
   background-image:
     radial-gradient(
       110% 70% at 50% -8%,
-      #55603f 0%,
-      #333b27 30%,
-      #1c2116 60%,
-      #0d0f0a 88%
+      #5f6b47 0%,
+      #3c4530 30%,
+      #232919 60%,
+      #12150d 88%
     ),
     radial-gradient(
       90% 55% at 50% 118%,
@@ -259,7 +259,7 @@ body {
   position: absolute;
   top: 24px;
   right: 0;
-  bottom: 27px;
+  bottom: 1px;
   width: 1px;
   background: var(--line);
   pointer-events: none;
@@ -635,7 +635,8 @@ body {
     0 0 0 1px rgb(0 0 0 / 55%),
     inset 0 2px 3px rgb(0 0 0 / 30%),
     inset 0 -1px 2px rgb(255 255 255 / 10%),
-    0 1px 1px rgb(0 0 0 / 40%);
+    0 1px 1px rgb(0 0 0 / 40%),
+    0 0 14px 3px var(--variation-glow, rgb(255 200 120 / 55%));
 }
 
 .variation-button.is-active::after,
@@ -654,6 +655,7 @@ body {
   --variation-hi: #ffb673;
   --variation-side: #b24d00;
   --variation-bottom: #7a2f00;
+  --variation-glow: rgb(255 150 40 / 60%);
 }
 
 .variation-b {
@@ -667,6 +669,7 @@ body {
   --variation-hi: #ffffff;
   --variation-side: #c9bb8c;
   --variation-bottom: #a3946a;
+  --variation-glow: rgb(255 248 214 / 65%);
 }
 
 .variation-c {
@@ -680,6 +683,7 @@ body {
   --variation-hi: #8fe05f;
   --variation-side: #2b7310;
   --variation-bottom: #1b4d07;
+  --variation-glow: rgb(120 230 80 / 60%);
 }
 
 .right-panel {
@@ -809,11 +813,11 @@ body {
 }
 
 .swing-zone::before {
-  bottom: 54px;
+  bottom: 27.6px;
 }
 
 .swing-zone::after {
-  bottom: 29px;
+  bottom: 2.6px;
 }
 
 .tempo-zone {
@@ -825,7 +829,7 @@ body {
   background-image: linear-gradient(var(--line), var(--line));
   background-repeat: no-repeat;
   background-position: right 0 top 14px;
-  background-size: 1px calc(100% - 44px);
+  background-size: 1px calc(100% - 28.9px);
 }
 
 .volume-zone {
@@ -870,7 +874,7 @@ body {
     linear-gradient(var(--line), var(--line));
   background-repeat: no-repeat, no-repeat;
   background-position: left top, right top;
-  background-size: 1px calc(100% - 29px), 1px calc(100% - 29px);
+  background-size: 1px calc(100% - 2.6px), 1px calc(100% - 2.6px);
 }
 
 .start-zone {
@@ -887,7 +891,7 @@ body {
   top: 0;
   right: 0;
   width: 1px;
-  height: calc(100% - 29px);
+  height: calc(100% - 2.6px);
   background: var(--line);
   pointer-events: none;
 }
@@ -929,7 +933,7 @@ body {
 }
 
 .swing-zone .zone-caption {
-  margin-top: 48px;
+  margin-top: 74.4px;
   font-size: 12px;
   font-weight: 600;
 }

@@ -6,10 +6,13 @@ import createKryptonModule, {
 import {
   APPLY_NEXT_CYCLE,
   INITIAL_PANEL_STATE,
+  VARIATION_A,
+  VARIATION_NONE,
   type EngineCommand,
   type EngineEvent,
   type PanelState,
   type Variation,
+  variationWinner,
 } from './protocol';
 
 const BLOCK_FRAMES = 128;
@@ -62,7 +65,7 @@ class KryptonProcessor extends AudioWorkletProcessor {
 
   /** The selection the panel asked for, and whether it still waits a cycle. */
   private requestedButtons = 1 << 13;
-  private requestedVariation: Variation = 0;
+  private requestedVariation: Variation = VARIATION_A;
   private selectionPending = false;
 
   constructor(options: WorkletOptions) {
@@ -199,10 +202,10 @@ class KryptonProcessor extends AudioWorkletProcessor {
     );
 
     // The machine comes up with Rock 1 A selected and the transport stopped.
-    module._kr_select_group(this.context, 13, 0);
+    module._kr_select_group(this.context, 13, VARIATION_A);
     module._kr_stop(this.context);
     this.requestedButtons = 1 << 13;
-    this.requestedVariation = 0;
+    this.requestedVariation = VARIATION_A;
     this.selectionPending = false;
 
     this.emit({ type: 'ready' });
@@ -324,9 +327,8 @@ class KryptonProcessor extends AudioWorkletProcessor {
     const group = heap[base] ?? 0;
     const variation = heap[base + 1] ?? 0;
     panel.group = group >= 0 ? group : 0;
-    panel.variation = (variation >= 0 && variation <= 3
-      ? variation
-      : 0) as Variation;
+    panel.variation =
+      variation >= 0 ? variationWinner(variation) : VARIATION_NONE;
     panel.running = (heap[base + 2] ?? 0) !== 0;
     panel.lamps = (heap[base + 3] ?? 0) >>> 0;
     panel.stepCount = heap[base + 4] ?? 0;
@@ -336,7 +338,7 @@ class KryptonProcessor extends AudioWorkletProcessor {
     if (
       this.selectionPending &&
       panel.group === highestGroup(this.requestedButtons) &&
-      panel.variation === this.requestedVariation
+      panel.variation === variationWinner(this.requestedVariation)
     ) {
       this.selectionPending = false;
     }

@@ -6,13 +6,16 @@ import {
   Q16,
   TEMPO_MAX,
   TEMPO_MIN,
+  VARIATION_A,
+  VARIATION_MASK,
   VARIATION_NAMES,
-  VARIATION_NONE,
   VOLUME_GROUP_NAMES,
   groupGainFromKnob,
   knobFromTempo,
   masterFromKnob,
   tempoFromKnob,
+  variationBit,
+  variationIndex,
   type PanelState,
   type Variation,
 } from '../audio/protocol';
@@ -63,6 +66,8 @@ interface VariationPress {
   /** The long press has already been carried out. */
   long: boolean;
   timer: ReturnType<typeof setTimeout>;
+  /** The press is one half of a chord. */
+  chord: boolean;
   /** The place the button was when the finger went down. */
   footprint: Footprint;
 }
@@ -116,7 +121,7 @@ export class Panel {
 
   private selectedMask = 1 << 13;
   private selectedGroup = 13;
-  private selectedVariation: Variation = 0;
+  private selectedVariationMask: Variation = VARIATION_A;
 
   constructor(engine: KryptonEngine, root: HTMLElement) {
     this.engine = engine;
@@ -198,11 +203,11 @@ export class Panel {
         // after the stop, so the machine does not roll back to the rhythm
         // that was sounding; a stopped transport takes them at once.
         this.engine.stop();
-        this.engine.selectGroups(this.selectedMask, this.selectedVariation);
+        this.engine.selectGroups(this.selectedMask, this.selectedVariationMask);
       } else {
         // The panel's keys are what the machine starts with, even if a
         // pending change was cancelled before the transport stopped.
-        this.engine.selectGroups(this.selectedMask, this.selectedVariation);
+        this.engine.selectGroups(this.selectedMask, this.selectedVariationMask);
         void this.engine.start();
       }
     });
@@ -307,10 +312,11 @@ export class Panel {
     );
     buttons.forEach((button) => {
       const value = Number(button.dataset.variation ?? '0');
-      const variation: Variation = value === 1 ? 1 : value === 2 ? 2 : 0;
-      this.variationButtons[variation] = button;
+      const index = value === 1 ? 1 : value === 2 ? 2 : 0;
+      const variation = variationBit(index);
+      this.variationButtons[index] = button;
       button.title =
-        'Click to latch; long-press to release the A/B/C bank';
+        'Click to latch; long-press (or hold two buttons) for a combination';
       button.addEventListener('pointerdown', (event) => {
         this.onVariationPointerDown(variation, button, event);
       });
@@ -328,14 +334,14 @@ export class Panel {
   }
 
   /**
-   * Latch an A/B/C bank. Always hand the bank over, even when the panel
-   * already shows it: the panel's idea and the engine's can differ while a
-   * change waits for the end of the cycle.
+   * Latch a set of A/B/C buttons. Always hand the mask over, even when the
+   * panel already shows it: the panel's idea and the engine's can differ
+   * while a change waits for the end of the cycle.
    */
-  private selectVariation(variation: Variation): void {
-    this.selectedVariation = variation;
-    this.engine.setVariation(variation);
-    this.renderVariation(variation);
+  private requestVariation(mask: Variation): void {
+    this.selectedVariationMask = mask & VARIATION_MASK;
+    this.engine.setVariation(this.selectedVariationMask);
+    this.renderVariation(this.selectedVariationMask);
     this.updateStatus();
   }
 
@@ -353,6 +359,77 @@ export class Panel {
     this.endVariationPress(pointerId);
   }
 
+  /**
+   * A short press picks a single A/B/C button: the button that was pressed
+   * becomes the only latched one. A click on a button that is already alone
+   * keeps it.
+   */
+  private applyShortVariation(variation: Variation): void {
+    if (this.selectedVariationMask === variation) {
+      return;
+    }
+    this.requestVariation(variation);
+  }
+
+  /**
+   * A long press works on the set of latched buttons: the button joins it, or
+   * leaves it again, and the other buttons keep their state. Toggling the last
+   * button off leaves the machine on the unlatched bank 0 intro/fill-in loop.
+   */
+  private applyLongVariation(variation: Variation): void {
+    const next =
+      (this.selectedVariationMask & variation) !== 0
+        ? this.selectedVariationMask & ~variation
+        : this.selectedVariationMask | variation;
+    this.requestVariation(next);
+  }
+
+  /**
+   * A finger goes down on an A/B/C button. The press belongs to that finger,
+   * so a second finger can hold a second button at the same time.
+   */
+  private beginVariationPress(
+    variation: Variation,
+    pointerId: number,
+    footprint: Footprint,
+  ): void {
+    const press: VariationPress = {
+      variation,
+      long: false,
+      timer: 0,
+      chord: false,
+      footprint,
+    };
+    press.timer = setTimeout(() => {
+      if (this.variationPresses.get(pointerId) !== press) {
+        return;
+      }
+      press.long = true;
+      this.applyLongVariation(variation);
+    }, LONG_PRESS_MS);
+    this.variationPresses.set(pointerId, press);
+
+    // A second finger on another A/B/C button makes a chord: the two buttons
+    // latch together, the way simultaneous presses do on the machine.
+    if (this.variationPresses.size === 2) {
+      this.startVariationChord();
+    }
+  }
+
+  /**
+   * Two A/B/C buttons are held down at the same time. They latch together and
+   * make the whole selection.
+   */
+  private startVariationChord(): void {
+    let mask = 0;
+    for (const press of this.variationPresses.values()) {
+      clearTimeout(press.timer);
+      press.chord = true;
+      mask |= press.variation;
+    }
+    this.requestVariation(mask);
+  }
+
   private onVariationPointerDown(
     variation: Variation,
     button: HTMLButtonElement,
@@ -361,30 +438,18 @@ export class Panel {
     if (event.button !== 0) {
       return;
     }
-    // Only one A/B/C bank can be latched, so a second finger has nothing to
-    // add while one press is already down.
-    if (this.variationPresses.size > 0) {
+    // A second finger on the same button is the same press, not a new one.
+    for (const press of this.variationPresses.values()) {
+      if (press.variation === variation) {
+        return;
+      }
+    }
+    // A chord is two buttons; a third finger has nothing to latch.
+    if (this.variationPresses.size >= MAX_SIMULTANEOUS_KEYS) {
       return;
     }
     button.setPointerCapture(event.pointerId);
-    const press: VariationPress = {
-      variation,
-      long: false,
-      timer: 0,
-      footprint: footprintOf(button),
-    };
-    press.timer = setTimeout(() => {
-      if (this.variationPresses.get(event.pointerId) !== press) {
-        return;
-      }
-      press.long = true;
-      // A long press toggles the bank: the active A/B/C releases to the
-      // unlatched bank 0, and any other bank latches in its place.
-      this.selectVariation(
-        this.selectedVariation === variation ? VARIATION_NONE : variation,
-      );
-    }, LONG_PRESS_MS);
-    this.variationPresses.set(event.pointerId, press);
+    this.beginVariationPress(variation, event.pointerId, footprintOf(button));
   }
 
   private onVariationPointerUp(
@@ -395,15 +460,16 @@ export class Panel {
     if (press === null || press.variation !== variation) {
       return;
     }
-    // The long press already carried out its toggle.
-    if (press.long) {
+    // A chord has latched its buttons already, and a long press has done its
+    // work when the timer ran.
+    if (press.chord || press.long) {
       return;
     }
     // A press that ends outside the button is taken back.
     if (!onFootprint(press.footprint, event.clientX, event.clientY)) {
       return;
     }
-    this.selectVariation(variation);
+    this.applyShortVariation(variation);
   }
 
   private buildInstrumentKnobs(host: HTMLElement): void {
@@ -436,8 +502,8 @@ export class Panel {
   private requestSelection(mask: number): void {
     this.selectedMask = mask;
     this.selectedGroup = highestGroup(mask);
-    this.engine.selectGroups(mask, this.selectedVariation);
-    this.renderSelection(this.selectedVariation);
+    this.engine.selectGroups(mask, this.selectedVariationMask);
+    this.renderSelection();
     this.updateStatus();
   }
 
@@ -585,8 +651,7 @@ export class Panel {
     if (state.group >= 0) {
       this.selectedGroup = state.group;
     }
-    this.selectedVariation = state.variation;
-    this.renderSelection(this.selectedVariation);
+    this.renderSelection();
     this.renderRunning(
       state.running,
       state.step,
@@ -596,18 +661,18 @@ export class Panel {
     this.updateStatus();
   }
 
-  private renderSelection(variation: Variation): void {
+  private renderSelection(): void {
     this.keyButtons.forEach((button, key) => {
       const active = (this.selectedMask & (1 << key)) !== 0;
       button.classList.toggle('is-active', active);
       button.setAttribute('aria-pressed', active ? 'true' : 'false');
     });
-    this.renderVariation(variation);
+    this.renderVariation(this.selectedVariationMask);
   }
 
-  private renderVariation(variation: Variation): void {
+  private renderVariation(mask: Variation): void {
     this.variationButtons.forEach((button, index) => {
-      const active = index === variation;
+      const active = (mask & variationBit(index)) !== 0;
       button.classList.toggle('is-active', active);
       button.setAttribute('aria-pressed', active ? 'true' : 'false');
     });
@@ -638,13 +703,13 @@ export class Panel {
   }
 
   private updateStatus(): void {
-    const selected = this.selectedVariation;
+    const selected = variationIndex(this.selectedVariationMask);
     const name =
-      (selected === VARIATION_NONE
+      (selected < 0
         ? GROUP_NAMES[this.selectedGroup]?.[0]
         : GROUP_NAMES[this.selectedGroup]?.[selected]) ?? 'Rhythm';
     const bank =
-      selected === VARIATION_NONE
+      selected < 0
         ? 'no A/B/C (intro/fill)'
         : `variation ${VARIATION_NAMES[selected] ?? 'A'}`;
     const bpm = this.engine.tempo;

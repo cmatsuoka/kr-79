@@ -18,7 +18,7 @@
  * The panel snapshot, int32[8]:
  *
  *   0  selected rhythm group (0..15), or -1 when there is no view
- *   1  selected variation (0..2), or -1 when there is no view
+ *   1  selected A/B/C bank (1, 2 or 4; 0 is unlatched), or -1 when no view
  *   2  non-zero while the transport runs
  *   3  the KRYPTON_LAMP_* bitmask
  *   4  the length of the pattern in sixteenth steps
