@@ -205,10 +205,11 @@ body {
 
 .instrument-strip {
   flex: 0 0 auto;
-  margin-left: 27px;
+  margin: -16px 0 0 27px;
   border: 1px solid var(--line);
-  border-radius: 2px;
-  padding: 2px 10px 4px;
+  border-top: 0;
+  border-radius: 0 0 2px 2px;
+  padding: 19px 10px 4px;
   background: linear-gradient(180deg, rgb(255 255 255 / 2%), transparent 42%);
 }
 
@@ -725,8 +726,9 @@ body {
   position: relative;
   flex: 1 1 auto;
   display: grid;
+  margin: 0 8px 0 -8px;
   grid-template-columns: 0.94fr 1.03fr 1.03fr;
-  grid-template-rows: minmax(0, 1fr) 174px;
+  grid-template-rows: minmax(0, 1fr) 186px;
 }
 
 .pilot {
@@ -798,7 +800,7 @@ body {
 .swing-zone::after {
   content: '';
   position: absolute;
-  left: -12px;
+  left: -4px;
   right: 0;
   height: 1px;
   background: var(--line);
@@ -829,12 +831,18 @@ body {
   grid-column: 3;
   grid-row: 1;
   border-right: 0;
+  /* Right divider from the rule under VOLUME up to the level where the
+     TEMPO/VOLUME divider begins. */
+  background-image: linear-gradient(var(--line), var(--line));
+  background-repeat: no-repeat;
+  background-position: right 0 top 14px;
+  background-size: 1px calc(100% - 32px);
 }
 
 .button-zone {
   position: relative;
   justify-content: flex-start;
-  gap: 30px;
+  gap: 42px;
   padding-top: 0;
 }
 
@@ -868,6 +876,19 @@ body {
   grid-column: 3;
   grid-row: 2;
   border-bottom: 0;
+}
+
+/* Right divider of the button row, from the caption rule down to the same
+   level as the divider between INTRO and START. */
+.start-zone::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 1px;
+  height: calc(100% - 29px);
+  background: var(--line);
+  pointer-events: none;
 }
 
 .knob-mount {
@@ -933,6 +954,7 @@ body {
   position: relative;
   display: flex;
   align-items: center;
+  margin: 4px 0;
   padding: 2px;
   border: 0;
   background: none;
@@ -942,7 +964,7 @@ body {
 .swing-switch-slot {
   position: relative;
   width: 24px;
-  height: 64px;
+  height: 56px;
   border-radius: 12px;
   background: linear-gradient(180deg, #0e0f11, #2b2e32 55%, #17181a);
   box-shadow:
@@ -975,7 +997,7 @@ body {
     inset 0 1px 0 rgb(255 255 255 / 70%),
     inset 0 -1px 0 rgb(0 0 0 / 30%),
     0 1px 3px rgb(0 0 0 / 55%);
-  transform: translateY(-18px);
+  transform: translateY(-14px);
   transition: transform 140ms ease;
   pointer-events: none;
 }
@@ -990,7 +1012,7 @@ body {
 }
 
 .swing-switch.is-all .swing-switch-lever {
-  transform: translateY(18px);
+  transform: translateY(14px);
 }
 
 .intro-zone .zone-caption,
