@@ -15,7 +15,7 @@ export const GROUP_NAMES: ReadonlyArray<readonly [string, string, string]> = [
   ['DISCO 4', 'DISCO 5', 'DISCO 6'],
   ['FOXTROT', 'SHUFFLE', 'MARCH'],
   ['SWING 1', 'SWING 2', 'SWING 3'],
-  ['BOSSA NOVA', 'BOSSA NOVA 2/4', 'BOSSA NOVA 3'],
+  ['BOSSA\nNOVA 1', 'BOSSA\nNOVA 2', 'BOSSA\nNOVA 3'],
   ['CHACHA', 'SAMBA', 'AFRO'],
   ['ENKA', 'TANGO', 'HABANERA'],
   ['ROCK 1', 'ROCK 2', 'ROCK 3'],

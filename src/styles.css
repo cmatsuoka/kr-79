@@ -1,3 +1,11 @@
+@font-face {
+  font-family: 'Archivo Narrow';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('./assets/fonts/ArchivoNarrow-wght.woff2') format('woff2');
+}
+
 :root {
   --cabinet: #b8b1a1;
   --cabinet-dark: #948d7e;
@@ -17,8 +25,8 @@
   --orange: #e36a00;
   --cream: #f0e6c3;
   --green: #3f9b18;
-  --print-name: 'Arial Narrow', 'Liberation Sans Narrow', 'Roboto Condensed',
-    'Helvetica Neue', Arial, sans-serif;
+  --print-name: 'Archivo Narrow', 'Arial Narrow', 'Liberation Sans Narrow',
+    'Roboto Condensed', 'Helvetica Neue', Arial, sans-serif;
 }
 
 * {
@@ -64,7 +72,7 @@ body {
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.08'/%3E%3C/svg%3E");
   background-attachment: fixed;
   color: #e7e1d1;
-  font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  font-family: var(--print-name);
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
 }
@@ -248,11 +256,11 @@ body {
 .rhythm-block::after {
   content: '';
   position: absolute;
-  top: 8px;
+  top: 24px;
   right: 0;
   bottom: -18px;
   width: 1px;
-  background: var(--line-soft);
+  background: var(--line);
   pointer-events: none;
 }
 
@@ -276,13 +284,13 @@ body {
   grid-template-columns: 24px repeat(8, minmax(0, 1fr));
   gap: 3px;
   align-items: center;
-  min-height: 26px;
+  min-height: 27px;
 }
 
 .name-row::before {
   content: '';
   position: absolute;
-  left: 33px;
+  left: 27px;
   right: 0;
   top: 0;
   height: 1px;
@@ -299,11 +307,9 @@ body {
   height: 6px;
   pointer-events: none;
   background:
-    linear-gradient(var(--line), var(--line)) 6px top / 1px 6px no-repeat,
+    linear-gradient(var(--line), var(--line)) left top / 1px 6px no-repeat,
     linear-gradient(var(--line), var(--line)) right top / 1px 6px no-repeat,
     repeating-linear-gradient(90deg, var(--line) 0 1px, transparent 1px 82px);
-  -webkit-mask-image: linear-gradient(90deg, transparent 0 6px, #000 6px);
-  mask-image: linear-gradient(90deg, transparent 0 6px, #000 6px);
 }
 
 .names-upper .name-row::before,
@@ -338,16 +344,14 @@ body {
   position: absolute;
   left: 27px;
   right: 0;
-  bottom: 2px;
+  bottom: 1px;
   height: 6px;
   pointer-events: none;
   background:
-    linear-gradient(var(--line), var(--line)) 6px top / 1px 6px no-repeat,
+    linear-gradient(var(--line), var(--line)) left top / 1px 6px no-repeat,
     linear-gradient(var(--line), var(--line)) left bottom / 100% 1px no-repeat,
     linear-gradient(var(--line), var(--line)) right top / 1px 6px no-repeat,
     repeating-linear-gradient(90deg, var(--line) 0 1px, transparent 1px 82px);
-  -webkit-mask-image: linear-gradient(90deg, transparent 0 6px, #000 6px);
-  mask-image: linear-gradient(90deg, transparent 0 6px, #000 6px);
 }
 
 .row-label {
@@ -551,13 +555,13 @@ body {
   z-index: 1;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
 }
 
 .variation-letter {
-  width: 12px;
+  width: 14px;
   font-family: var(--print-name);
-  font-size: 13px;
+  font-size: 18px;
   color: var(--print);
   text-align: center;
 }
@@ -724,6 +728,24 @@ body {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   grid-template-rows: minmax(0, 1fr) 118px;
+}
+
+/* The zone borders stop at the deck edge; carry the column dividers on
+   through the panel's bottom margin so they reach the face, as on the
+   original. */
+.control-deck::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -16px;
+  height: 16px;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--line-soft), var(--line-soft))
+      calc(100% / 3 - 1px) 0 / 1px 100% no-repeat,
+    linear-gradient(var(--line-soft), var(--line-soft))
+      calc(200% / 3 - 1px) 0 / 1px 100% no-repeat;
 }
 
 .pilot {
