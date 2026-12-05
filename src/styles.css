@@ -584,22 +584,16 @@ body {
   height: 76px;
   padding: 0;
   border: 0;
-  border-radius: 5px;
+  border-radius: 3px;
   background:
-    linear-gradient(
-      90deg,
-      rgb(255 255 255 / 16%) 0%,
-      rgb(255 255 255 / 4%) 7%,
-      transparent 14%,
-      transparent 86%,
-      rgb(0 0 0 / 6%) 93%,
-      rgb(0 0 0 / 16%) 100%
-    ),
+    linear-gradient(180deg, var(--variation-hi) 0%, transparent 13%),
+    linear-gradient(0deg, var(--variation-bottom) 0%, var(--variation-bottom) 7%, transparent 16%),
+    linear-gradient(270deg, var(--variation-side) 0%, var(--variation-side) 6%, transparent 15%),
+    linear-gradient(90deg, var(--variation-side) 0%, transparent 13%),
     var(--variation-face, #5a5a50);
   cursor: pointer;
   box-shadow:
-    inset 0 2px 2px rgb(255 255 255 / 18%),
-    inset 0 -3px 5px rgb(0 0 0 / 22%),
+    0 0 0 1px rgb(0 0 0 / 50%),
     0 2px 3px rgb(0 0 0 / 55%);
   transition: transform 70ms ease, box-shadow 70ms ease;
 }
@@ -614,10 +608,10 @@ body {
     ),
     radial-gradient(
       circle at 50% 36%,
-      rgb(0 0 0 / 34%) 0%,
-      rgb(0 0 0 / 16%) 42%,
+      rgb(0 0 0 / 20%) 0%,
+      rgb(0 0 0 / 9%) 42%,
       rgb(255 255 255 / 7%) 78%,
-      rgb(0 0 0 / 20%) 100%
+      rgb(0 0 0 / 12%) 100%
     );
 }
 
@@ -636,6 +630,7 @@ body {
 .variation-button:active {
   transform: translateY(2px);
   box-shadow:
+    0 0 0 1px rgb(0 0 0 / 55%),
     inset 0 2px 3px rgb(0 0 0 / 30%),
     inset 0 -1px 2px rgb(255 255 255 / 10%),
     0 1px 1px rgb(0 0 0 / 40%);
@@ -649,37 +644,40 @@ body {
 .variation-a {
   --variation-face: linear-gradient(
     180deg,
-    #ffc078 0%,
-    #ff9a35 5%,
-    var(--orange) 14%,
-    var(--orange) 86%,
-    #b04c00 95%,
-    #7a3400 100%
+    #f08a3c 0%,
+    #e8701a 16%,
+    #e36a00 60%,
+    #d95f00 100%
   );
+  --variation-hi: #ffb673;
+  --variation-side: #b24d00;
+  --variation-bottom: #7a2f00;
 }
 
 .variation-b {
   --variation-face: linear-gradient(
     180deg,
-    #fffef5 0%,
-    #fff9e2 5%,
-    var(--cream) 14%,
-    var(--cream) 86%,
-    #d4c48e 95%,
-    #a99a6c 100%
+    #fffdf4 0%,
+    #f7efd0 16%,
+    #f0e6c3 60%,
+    #e8dcb2 100%
   );
+  --variation-hi: #ffffff;
+  --variation-side: #c9bb8c;
+  --variation-bottom: #a3946a;
 }
 
 .variation-c {
   --variation-face: linear-gradient(
     180deg,
-    #a9e87e 0%,
-    #8ee05a 5%,
-    var(--green) 14%,
-    var(--green) 86%,
-    #2f7a0e 95%,
-    #245f09 100%
+    #63bd33 0%,
+    #4aa81f 16%,
+    #3f9b18 60%,
+    #389012 100%
   );
+  --variation-hi: #8fe05f;
+  --variation-side: #2b7310;
+  --variation-bottom: #1b4d07;
 }
 
 .right-panel {
@@ -1070,21 +1068,25 @@ body {
 
 .transport-button {
   flex: 0 0 auto;
-  width: 76px;
-  height: 76px;
-  border: 0;
+  width: 86px;
+  height: 86px;
+  border: 12px solid #24251f;
+  border-radius: 5px;
+}
+
+.transport-button::before {
+  inset: 0;
+  border-radius: 0;
+}
+
+.transport-button .key-dimple {
+  inset: 8px;
 }
 
 .intro-button {
-  background:
-    radial-gradient(
-      ellipse at 34% 16%,
-      rgb(255 255 255 / 24%) 0%,
-      rgb(255 255 255 / 7%) 16%,
-      transparent 38%
-    ),
-    linear-gradient(155deg, rgb(255 255 255 / 14%) 0%, transparent 32%),
-    linear-gradient(180deg, #3a3b34 0%, #20211d 44%, #0c0d0b 100%);
+  border-top-color: #5c5e54;
+  border-bottom-color: #050605;
+  background: #2c2d29;
 }
 
 .intro-button.is-intro,
@@ -1099,34 +1101,34 @@ body {
 }
 
 .start-button {
-  border: 0;
+  border-color: #c9bb8c;
+  border-top-color: #fffdf0;
+  border-bottom-color: #8a7a4e;
   border-radius: 5px;
-  background:
-    linear-gradient(
-      90deg,
-      rgb(255 255 255 / 16%) 0%,
-      rgb(255 255 255 / 4%) 7%,
-      transparent 14%,
-      transparent 86%,
-      rgb(0 0 0 / 6%) 93%,
-      rgb(0 0 0 / 16%) 100%
-    ),
-    linear-gradient(
-      180deg,
-      #fffef5 0%,
-      #fff9e2 5%,
-      var(--cream) 14%,
-      var(--cream) 86%,
-      #d4c48e 95%,
-      #a99a6c 100%
-    );
+  background: #c8b884;
   box-shadow:
-    inset 0 2px 2px rgb(255 255 255 / 18%),
-    inset 0 -3px 5px rgb(0 0 0 / 22%),
+    0 0 0 1px rgb(0 0 0 / 22%),
     0 2px 3px rgb(0 0 0 / 55%);
 }
 
-.start-button::before,
+.start-button::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 0;
+  background: linear-gradient(
+    180deg,
+    #fffef5 0%,
+    #fff9e2 5%,
+    var(--cream) 14%,
+    var(--cream) 86%,
+    #e6d9ab 100%
+  );
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 55%),
+    inset 0 -1px 2px rgb(0 0 0 / 18%);
+}
+
 .start-button::after {
   content: none;
 }
@@ -1149,10 +1151,10 @@ body {
     ),
     radial-gradient(
       circle at 50% 36%,
-      rgb(0 0 0 / 34%) 0%,
-      rgb(0 0 0 / 16%) 42%,
+      rgb(0 0 0 / 20%) 0%,
+      rgb(0 0 0 / 9%) 42%,
       rgb(255 255 255 / 7%) 78%,
-      rgb(0 0 0 / 20%) 100%
+      rgb(0 0 0 / 12%) 100%
     );
 }
 
