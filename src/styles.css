@@ -258,7 +258,7 @@ body {
   position: absolute;
   top: 24px;
   right: 0;
-  bottom: -18px;
+  bottom: 27px;
   width: 1px;
   background: var(--line);
   pointer-events: none;
@@ -690,8 +690,8 @@ body {
 }
 
 .brand {
-  height: 122px;
-  margin-bottom: 50px;
+  height: 138px;
+  margin-bottom: 34px;
   padding-bottom: 30px;
   display: flex;
   flex-direction: row;
@@ -726,33 +726,15 @@ body {
   position: relative;
   flex: 1 1 auto;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  grid-template-rows: minmax(0, 1fr) 118px;
-}
-
-/* The zone borders stop at the deck edge; carry the column dividers on
-   through the panel's bottom margin so they reach the face, as on the
-   original. */
-.control-deck::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: -16px;
-  height: 16px;
-  pointer-events: none;
-  background:
-    linear-gradient(var(--line-soft), var(--line-soft))
-      calc(100% / 3 - 1px) 0 / 1px 100% no-repeat,
-    linear-gradient(var(--line-soft), var(--line-soft))
-      calc(200% / 3 - 1px) 0 / 1px 100% no-repeat;
+  grid-template-columns: 0.94fr 1.03fr 1.03fr;
+  grid-template-rows: minmax(0, 1fr) 174px;
 }
 
 .pilot {
   position: absolute;
   z-index: 2;
-  top: 8px;
-  right: calc(100% / 3 + 10px);
+  top: 22px;
+  right: calc(34.33% + 10px);
   width: 9px;
   height: 9px;
   border-radius: 50%;
@@ -790,7 +772,7 @@ body {
 
 .control-zone {
   border-right: 1px solid var(--line-soft);
-  border-bottom: 1px solid var(--line-soft);
+  border-bottom: 1px solid var(--line);
 }
 
 .tempo-zone,
@@ -799,15 +781,49 @@ body {
 }
 
 .swing-zone {
+  position: relative;
   grid-column: 1;
   grid-row: 1 / span 2;
-  border-right: 1px solid var(--line-soft);
+  border-right: 0;
   border-bottom: 0;
+  /* Upper divider (swing vs tempo) runs from the rule under TEMPO/VOLUME
+     up to the rule above the first rhythm-name row. */
+  background-image: linear-gradient(var(--line), var(--line));
+  background-repeat: no-repeat;
+  background-position: right 0 top 14px;
+  background-size: 1px calc(100% - 218px);
+}
+
+/* Box the SWING BEAT caption with a rule above and below it. */
+.swing-zone::before,
+.swing-zone::after {
+  content: '';
+  position: absolute;
+  left: -12px;
+  right: 0;
+  height: 1px;
+  background: var(--line);
+  pointer-events: none;
+}
+
+.swing-zone::before {
+  bottom: 54px;
+}
+
+.swing-zone::after {
+  bottom: 29px;
 }
 
 .tempo-zone {
   grid-column: 2;
   grid-row: 1;
+  border-right: 0;
+  /* Divider between TEMPO and VOLUME starts level with the rule to the
+     left of the tempo knob and stops at the rule under the texts. */
+  background-image: linear-gradient(var(--line), var(--line));
+  background-repeat: no-repeat;
+  background-position: right 0 top 14px;
+  background-size: 1px calc(100% - 44px);
 }
 
 .volume-zone {
@@ -817,16 +833,36 @@ body {
 }
 
 .button-zone {
-  justify-content: center;
-  gap: 10px;
-  padding-top: 6px;
+  position: relative;
+  justify-content: flex-start;
+  gap: 30px;
+  padding-top: 0;
+}
+
+/* Rule under the INTRO/START captions, matching the line above them. */
+.button-zone::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 18px;
+  height: 1px;
+  background: var(--line);
+  pointer-events: none;
 }
 
 .intro-zone {
   grid-column: 2;
   grid-row: 2;
-  border-right: 1px solid var(--line-soft);
   border-bottom: 0;
+  /* Left divider (swing vs intro) and right divider (intro vs start)
+     both run from the caption rule down to the rule below SWING BEAT. */
+  background-image:
+    linear-gradient(var(--line), var(--line)),
+    linear-gradient(var(--line), var(--line));
+  background-repeat: no-repeat, no-repeat;
+  background-position: left top, right top;
+  background-size: 1px calc(100% - 29px), 1px calc(100% - 29px);
 }
 
 .start-zone {
@@ -862,14 +898,18 @@ body {
 
 .tempo-zone .zone-caption,
 .volume-zone .zone-caption {
-  margin-top: 12px;
+  width: calc(100% + 16px);
+  margin: 11px -8px 0;
+  padding: 3px 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
   font-size: 11px;
   font-weight: 600;
 }
 
 .swing-zone .zone-caption {
-  margin-top: 18px;
-  font-size: 11px;
+  margin-top: 48px;
+  font-size: 12px;
   font-weight: 600;
 }
 
@@ -878,13 +918,13 @@ body {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 10px;
   margin-top: 12px;
 }
 
 .switch-label {
   font-family: var(--print-name);
-  font-size: 11px;
+  font-size: 13px;
   letter-spacing: 0.06em;
   color: var(--print-dim);
   white-space: nowrap;
@@ -902,9 +942,9 @@ body {
 
 .swing-switch-slot {
   position: relative;
-  width: 19px;
-  height: 42px;
-  border-radius: 10px;
+  width: 24px;
+  height: 64px;
+  border-radius: 12px;
   background: linear-gradient(180deg, #0e0f11, #2b2e32 55%, #17181a);
   box-shadow:
     inset 0 2px 6px rgb(0 0 0 / 90%),
@@ -916,10 +956,10 @@ body {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 15px;
-  height: 16px;
-  margin: -8px 0 0 -7.5px;
-  border-radius: 7px;
+  width: 19px;
+  height: 20px;
+  margin: -10px 0 0 -9.5px;
+  border-radius: 9px;
   background: linear-gradient(
     90deg,
     #4f5557 0%,
@@ -936,7 +976,7 @@ body {
     inset 0 1px 0 rgb(255 255 255 / 70%),
     inset 0 -1px 0 rgb(0 0 0 / 30%),
     0 1px 3px rgb(0 0 0 / 55%);
-  transform: translateY(-9px);
+  transform: translateY(-18px);
   transition: transform 140ms ease;
   pointer-events: none;
 }
@@ -951,12 +991,13 @@ body {
 }
 
 .swing-switch.is-all .swing-switch-lever {
-  transform: translateY(9px);
+  transform: translateY(18px);
 }
 
 .intro-zone .zone-caption,
 .start-zone .zone-caption {
   min-height: 16px;
+  margin-top: 2px;
 }
 
 .intro-caption {
@@ -966,9 +1007,13 @@ body {
   justify-content: space-between;
   gap: 4px;
   padding: 0 2px;
-  font-size: 9px;
+  font-size: 12px;
   letter-spacing: 0.05em;
   white-space: nowrap;
+}
+
+.start-zone .zone-caption {
+  font-size: 12px;
 }
 
 .intro-lamp {
