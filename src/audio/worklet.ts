@@ -324,7 +324,9 @@ class KryptonProcessor extends AudioWorkletProcessor {
     const group = heap[base] ?? 0;
     const variation = heap[base + 1] ?? 0;
     panel.group = group >= 0 ? group : 0;
-    panel.variation = (variation >= 0 && variation <= 2 ? variation : 0) as Variation;
+    panel.variation = (variation >= 0 && variation <= 3
+      ? variation
+      : 0) as Variation;
     panel.running = (heap[base + 2] ?? 0) !== 0;
     panel.lamps = (heap[base + 3] ?? 0) >>> 0;
     panel.stepCount = heap[base + 4] ?? 0;

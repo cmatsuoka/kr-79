@@ -7,6 +7,7 @@ import {
   TEMPO_MAX,
   TEMPO_MIN,
   VARIATION_NAMES,
+  VARIATION_NONE,
   VOLUME_GROUP_NAMES,
   groupGainFromKnob,
   knobFromTempo,
@@ -55,6 +56,16 @@ interface KeyPress {
   footprint: Footprint | null;
 }
 
+/** An A/B/C button that is being held down. */
+interface VariationPress {
+  variation: Variation;
+  /** The long press has already been carried out. */
+  long: boolean;
+  timer: ReturnType<typeof setTimeout>;
+  /** The place the button was when the finger went down. */
+  footprint: Footprint;
+}
+
 /** The place on the panel a press belongs to. */
 interface Footprint {
   top: number;
@@ -88,6 +99,7 @@ export class Panel {
   private readonly root: HTMLElement;
   private readonly keyButtons = new Map<number, HTMLButtonElement>();
   private readonly pointerPresses = new Map<number, KeyPress>();
+  private readonly variationPresses = new Map<number, VariationPress>();
   private readonly variationButtons: HTMLButtonElement[] = [];
   private readonly instrumentKnobs: Knob[] = [];
   private readonly tempoKnob: Knob;
@@ -296,16 +308,101 @@ export class Panel {
       const value = Number(button.dataset.variation ?? '0');
       const variation: Variation = value === 1 ? 1 : value === 2 ? 2 : 0;
       this.variationButtons[variation] = button;
-      button.addEventListener('click', () => {
-        // Always hand the bank over, even when the panel already shows it:
-        // the panel's idea and the engine's can differ while a change waits
-        // for the end of the cycle.
-        this.selectedVariation = variation;
-        this.engine.setVariation(variation);
-        this.renderVariation(variation);
-        this.updateStatus();
+      button.title =
+        'Click to latch; long-press to release the A/B/C bank';
+      button.addEventListener('pointerdown', (event) => {
+        this.onVariationPointerDown(variation, button, event);
+      });
+      button.addEventListener('pointerup', (event) => {
+        this.onVariationPointerUp(variation, event);
+      });
+      button.addEventListener('pointercancel', (event) => {
+        this.cancelVariationPress(event.pointerId);
+      });
+      // A long press on a touch screen must not open the context menu.
+      button.addEventListener('contextmenu', (event) => {
+        event.preventDefault();
       });
     });
+  }
+
+  /**
+   * Latch an A/B/C bank. Always hand the bank over, even when the panel
+   * already shows it: the panel's idea and the engine's can differ while a
+   * change waits for the end of the cycle.
+   */
+  private selectVariation(variation: Variation): void {
+    this.selectedVariation = variation;
+    this.engine.setVariation(variation);
+    this.renderVariation(variation);
+    this.updateStatus();
+  }
+
+  private endVariationPress(pointerId: number): VariationPress | null {
+    const press = this.variationPresses.get(pointerId);
+    if (press === undefined) {
+      return null;
+    }
+    clearTimeout(press.timer);
+    this.variationPresses.delete(pointerId);
+    return press;
+  }
+
+  private cancelVariationPress(pointerId: number): void {
+    this.endVariationPress(pointerId);
+  }
+
+  private onVariationPointerDown(
+    variation: Variation,
+    button: HTMLButtonElement,
+    event: PointerEvent,
+  ): void {
+    if (event.button !== 0) {
+      return;
+    }
+    // Only one A/B/C bank can be latched, so a second finger has nothing to
+    // add while one press is already down.
+    if (this.variationPresses.size > 0) {
+      return;
+    }
+    button.setPointerCapture(event.pointerId);
+    const press: VariationPress = {
+      variation,
+      long: false,
+      timer: 0,
+      footprint: footprintOf(button),
+    };
+    press.timer = setTimeout(() => {
+      if (this.variationPresses.get(event.pointerId) !== press) {
+        return;
+      }
+      press.long = true;
+      // A long press toggles the bank: the active A/B/C releases to the
+      // unlatched bank 0, and any other bank latches in its place.
+      this.selectVariation(
+        this.selectedVariation === variation ? VARIATION_NONE : variation,
+      );
+    }, LONG_PRESS_MS);
+    this.variationPresses.set(event.pointerId, press);
+  }
+
+  private onVariationPointerUp(
+    variation: Variation,
+    event: PointerEvent,
+  ): void {
+    const press = this.endVariationPress(event.pointerId);
+    if (press === null || press.variation !== variation) {
+      return;
+    }
+    // The long press already carried out its toggle.
+    if (press.long) {
+      return;
+    }
+    // A press that ends outside the button is taken back.
+    if (!onFootprint(press.footprint, event.clientX, event.clientY)) {
+      return;
+    }
+    this.selectVariation(variation);
   }
 
   private buildInstrumentKnobs(host: HTMLElement): void {
@@ -540,14 +637,20 @@ export class Panel {
   }
 
   private updateStatus(): void {
+    const selected = this.selectedVariation;
     const name =
-      GROUP_NAMES[this.selectedGroup]?.[this.selectedVariation] ?? 'Rhythm';
-    const variation = VARIATION_NAMES[this.selectedVariation] ?? 'A';
+      (selected === VARIATION_NONE
+        ? GROUP_NAMES[this.selectedGroup]?.[0]
+        : GROUP_NAMES[this.selectedGroup]?.[selected]) ?? 'Rhythm';
+    const bank =
+      selected === VARIATION_NONE
+        ? 'no A/B/C (intro/fill)'
+        : `variation ${VARIATION_NAMES[selected] ?? 'A'}`;
     const bpm = this.engine.tempo;
     const tempo = Math.min(TEMPO_MAX, Math.max(TEMPO_MIN, bpm));
     const keys = countBits(this.selectedMask);
     const combo = keys > 1 ? ` · ${keys}-key combination` : '';
-    this.statusLine.textContent = `${name}${combo} · variation ${variation} · ${tempo} BPM`;
+    this.statusLine.textContent = `${name}${combo} · ${bank} · ${tempo} BPM`;
     this.statusLine.classList.remove('is-error');
   }
 }

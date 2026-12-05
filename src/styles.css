@@ -592,6 +592,7 @@ body {
     linear-gradient(90deg, var(--variation-side) 0%, transparent 13%),
     var(--variation-face, #5a5a50);
   cursor: pointer;
+  touch-action: none;
   box-shadow:
     0 0 0 1px rgb(0 0 0 / 50%),
     0 2px 3px rgb(0 0 0 / 55%);

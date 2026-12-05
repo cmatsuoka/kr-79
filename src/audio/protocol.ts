@@ -1,4 +1,8 @@
-export type Variation = 0 | 1 | 2;
+/**
+ * The A/B/C bank of a rhythm group. `3` is the unlatched state: no A/B/C
+ * button is pressed, which selects the group's bank 0 intro/fill-in loop.
+ */
+export type Variation = 0 | 1 | 2 | 3;
 
 /**
  * The sixteen front-panel rhythm groups, in the engine's panel order. The
@@ -37,6 +41,9 @@ export const VOLUME_GROUP_NAMES: ReadonlyArray<string> = [
 ] as const;
 
 export const VARIATION_NAMES: ReadonlyArray<string> = ['A', 'B', 'C'] as const;
+
+/** No A/B/C button latched; the group's bank 0 intro/fill-in loop plays. */
+export const VARIATION_NONE = 3;
 
 export const UPPER_GROUPS: ReadonlyArray<number> = [8, 9, 10, 11, 12, 13, 14, 15];
 export const LOWER_GROUPS: ReadonlyArray<number> = [0, 1, 2, 3, 4, 5, 6, 7];
