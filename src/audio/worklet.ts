@@ -59,10 +59,6 @@ class KryptonProcessor extends AudioWorkletProcessor {
   private sincePanel = 0;
   private sounding = false;
 
-  private bpm = 120;
-  private stepPhase = 0;
-  private step = 0;
-
   /** The selection the panel asked for, and whether it still waits a cycle. */
   private requestedButtons = 1 << 13;
   private requestedVariation: Variation = VARIATION_A;
@@ -129,7 +125,6 @@ class KryptonProcessor extends AudioWorkletProcessor {
       right[frame] = rightSample / 32768;
     }
 
-    this.advanceStep();
     this.updateSounding(audible);
 
     this.sincePanel += 1;
@@ -236,8 +231,6 @@ class KryptonProcessor extends AudioWorkletProcessor {
           );
           this.selectionPending = false;
         }
-        this.step = 0;
-        this.stepPhase = 0;
         module._kr_start(this.context);
         break;
       case 'stop':
@@ -283,7 +276,6 @@ class KryptonProcessor extends AudioWorkletProcessor {
         module._kr_intro_fill(this.context);
         break;
       case 'tempo':
-        this.bpm = command.bpm;
         module._kr_set_tempo(this.context, command.bpm);
         break;
       case 'swing':
@@ -347,7 +339,9 @@ class KryptonProcessor extends AudioWorkletProcessor {
     panel.lamps = (heap[base + 3] ?? 0) >>> 0;
     panel.stepCount = heap[base + 4] ?? 0;
     panel.beatsPerMeasure = heap[base + 5] ?? 0;
-    panel.step = this.step;
+    panel.phase = heap[base + 8] ?? 0;
+    panel.step = (heap[base + 9] ?? 0) >>> 0;
+    panel.stepLength = (heap[base + 10] ?? 0) >>> 0;
 
     if (
       this.selectionPending &&
@@ -355,26 +349,6 @@ class KryptonProcessor extends AudioWorkletProcessor {
       panel.variation === variationWinner(this.requestedVariation)
     ) {
       this.selectionPending = false;
-    }
-  }
-
-  private advanceStep(): void {
-    if (!this.panel.running) {
-      return;
-    }
-
-    const steps = Math.max(1, this.panel.stepCount || 32);
-    // Ballad alone plays at half its panel tempo, as the hardware does.
-    const bpm = this.panel.group === 1 ? this.bpm / 2 : this.bpm;
-    const stepSamples = Math.max(
-      1,
-      Math.round((sampleRate * 60) / (bpm * 4)),
-    );
-
-    this.stepPhase += BLOCK_FRAMES;
-    while (this.stepPhase >= stepSamples) {
-      this.stepPhase -= stepSamples;
-      this.step = (this.step + 1) % steps;
     }
   }
 

@@ -23,9 +23,6 @@ import { Knob } from './knob';
 import { ModeSwitch } from './mode-switch';
 
 const DEFAULT_KNOB_POSITION = 0.72;
-// Middle travel is the classic 2:1 triplet (about 66% swing).
-const DEFAULT_SWING = 0.5;
-const DEFAULT_TEMPO = 120;
 const DEFAULT_MASTER = 2 * Q16;
 const DEFAULT_GROUP_PAN = 0.5;
 const DEFAULT_GROUP_REVERB = 0;
@@ -38,6 +35,11 @@ const INSTRUMENT_MODE_REVERB = 2;
 /** Where the six instrument knobs keep their three sets of positions. */
 const INSTRUMENT_STORAGE_KEY = 'kr79.instrument-positions.v2';
 const FX_STORAGE_KEY = 'kr79.fx-enabled';
+const STEREO_STORAGE_KEY = 'kr79.stereo-enabled';
+const SETTINGS_STORAGE_KEY = 'kr79.settings.v1';
+
+/** How long a rhythm, tempo or swing change waits before it is written. */
+const SETTINGS_SAVE_DELAY_MS = 3000;
 
 /**
  * How long a key has to be held down before the press counts as a long
@@ -129,7 +131,11 @@ export class Panel {
   private readonly introButton: HTMLButtonElement;
   private readonly fxButton: HTMLButtonElement;
   private readonly fxLed: HTMLElement;
+  private readonly stereoButton: HTMLButtonElement;
+  private readonly stereoLed: HTMLElement;
+  private stereoEnabled = true;
   private readonly pilot: HTMLElement;
+  private readonly beatLamps: HTMLElement[];
   private readonly introLamp: HTMLElement;
   private readonly fillLamp: HTMLElement;
   private readonly statusLine: HTMLElement;
@@ -146,6 +152,7 @@ export class Panel {
     Array.from({ length: VOLUME_GROUP_NAMES.length }, () => DEFAULT_GROUP_REVERB),
   ];
   private saveTimer: ReturnType<typeof setTimeout> | null = null;
+  private settingsSaveTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(engine: KryptonEngine, root: HTMLElement) {
     this.engine = engine;
@@ -161,7 +168,12 @@ export class Panel {
     this.introButton = this.query<HTMLButtonElement>('#intro-button');
     this.fxButton = this.query<HTMLButtonElement>('#fx-button');
     this.fxLed = this.query('#fx-led');
+    this.stereoButton = this.query<HTMLButtonElement>('#stereo-button');
+    this.stereoLed = this.query('#stereo-led');
     this.pilot = this.query('#pilot-lamp');
+    this.beatLamps = Array.from(
+      this.root.querySelectorAll<HTMLElement>('.beat-lamp'),
+    );
     this.introLamp = this.query('#intro-lamp');
     this.fillLamp = this.query('#fill-lamp');
     this.statusLine = this.query('#status-line');
@@ -172,6 +184,8 @@ export class Panel {
     this.buildVariationButtons();
     this.restoreFxState();
     this.restoreInstrumentPositions();
+    this.restoreStereoState();
+    this.restoreSettings();
     this.buildInstrumentKnobs(instrumentKnobs);
     this.applyInstrumentPositions();
     new ModeSwitch(this.query('#mode-switch'), (mode) => {
@@ -181,16 +195,17 @@ export class Panel {
     this.swingKnob = new Knob({
       ariaLabel: 'Swing amount',
       size: 'large',
-      value: DEFAULT_SWING,
+      value: this.engine.swing / Q16,
       min: 0,
       max: 1,
-      defaultValue: DEFAULT_SWING,
+      defaultValue: this.engine.swing / Q16,
       ticks: 11,
       dialTicks: true,
       swingNotes: true,
       formatValue: (value) => `${Math.round(value * 100)} percent swing`,
       onChange: (value) => {
         this.engine.setSwing(value * Q16);
+        this.scheduleSettingsSave();
       },
     });
     this.mount('#swing-knob', this.swingKnob);
@@ -198,16 +213,17 @@ export class Panel {
     this.tempoKnob = new Knob({
       ariaLabel: 'Tempo',
       size: 'large',
-      value: knobFromTempo(DEFAULT_TEMPO),
+      value: knobFromTempo(this.engine.tempo),
       min: 0,
       max: 1,
-      defaultValue: knobFromTempo(DEFAULT_TEMPO),
+      defaultValue: knobFromTempo(this.engine.tempo),
       ticks: 11,
       dialTicks: true,
       tickLabels: ['', '1', '2', '3', '4', '5', '6', '7', '8', '9', ''],
       formatValue: (value) => `${tempoFromKnob(value)} BPM`,
       onChange: (value) => {
         this.engine.setTempo(tempoFromKnob(value));
+        this.scheduleSettingsSave();
         this.updateStatus();
       },
     });
@@ -255,10 +271,15 @@ export class Panel {
       this.renderFx();
     });
 
+    this.stereoButton.addEventListener('click', () => {
+      this.setStereoEnabled(!this.stereoEnabled);
+    });
+
     this.swingModeButton.addEventListener('click', () => {
       const next = this.swingModeButton.getAttribute('aria-checked') === 'true' ? 0 : 1;
       this.engine.setSwingMode(next);
       this.renderSwingMode(next);
+      this.scheduleSettingsSave();
     });
 
     this.engine.onPanel((state) => {
@@ -276,6 +297,7 @@ export class Panel {
 
     this.renderSwingMode(this.engine.swingMode);
     this.renderFx();
+    this.renderStereo();
     this.render(this.engine.panel);
   }
 
@@ -383,6 +405,7 @@ export class Panel {
     this.engine.setVariation(this.selectedVariationMask);
     this.renderVariation(this.selectedVariationMask);
     this.updateStatus();
+    this.scheduleSettingsSave();
   }
 
   private endVariationPress(pointerId: number): VariationPress | null {
@@ -549,7 +572,9 @@ export class Panel {
     }
     positions[group] = value;
     if (this.instrumentMode === INSTRUMENT_MODE_PAN) {
-      this.engine.setGroupPan(group, Math.round(value * Q16));
+      if (this.stereoEnabled) {
+        this.engine.setGroupPan(group, Math.round(value * Q16));
+      }
     } else if (this.instrumentMode === INSTRUMENT_MODE_VOLUME) {
       this.engine.setGroupVolume(group, groupGainFromKnob(value));
     } else if (this.instrumentMode === INSTRUMENT_MODE_REVERB) {
@@ -606,14 +631,9 @@ export class Panel {
   }
 
   private applyInstrumentPositions(): void {
-    const pans = this.instrumentPositions[INSTRUMENT_MODE_PAN] ?? [];
     const volumes = this.instrumentPositions[INSTRUMENT_MODE_VOLUME] ?? [];
     const sends = this.instrumentPositions[INSTRUMENT_MODE_REVERB] ?? [];
     VOLUME_GROUP_NAMES.forEach((_name, group) => {
-      this.engine.setGroupPan(
-        group,
-        Math.round((pans[group] ?? DEFAULT_GROUP_PAN) * Q16),
-      );
       this.engine.setGroupVolume(
         group,
         groupGainFromKnob(volumes[group] ?? DEFAULT_KNOB_POSITION),
@@ -623,6 +643,134 @@ export class Panel {
         Math.round((sends[group] ?? DEFAULT_GROUP_REVERB) * Q16),
       );
     });
+    this.applyGroupPans();
+  }
+
+  /**
+   * Push the pan positions to the engine. With stereo off every group is
+   * centred; the knob positions are kept so switching back on restores them.
+   */
+  private applyGroupPans(): void {
+    const pans = this.instrumentPositions[INSTRUMENT_MODE_PAN] ?? [];
+    VOLUME_GROUP_NAMES.forEach((_name, group) => {
+      const pan = this.stereoEnabled
+        ? (pans[group] ?? DEFAULT_GROUP_PAN)
+        : DEFAULT_GROUP_PAN;
+      this.engine.setGroupPan(group, Math.round(pan * Q16));
+    });
+  }
+
+  private setStereoEnabled(enabled: boolean): void {
+    if (enabled === this.stereoEnabled) {
+      return;
+    }
+    this.stereoEnabled = enabled;
+    this.applyGroupPans();
+    this.saveStereoState();
+    this.renderStereo();
+  }
+
+  private restoreStereoState(): void {
+    let raw: string | null = null;
+    try {
+      raw = window.localStorage.getItem(STEREO_STORAGE_KEY);
+    } catch {
+      return;
+    }
+    if (raw === null) {
+      return;
+    }
+    this.stereoEnabled = raw === 'on';
+  }
+
+  private saveStereoState(): void {
+    try {
+      window.localStorage.setItem(
+        STEREO_STORAGE_KEY,
+        this.stereoEnabled ? 'on' : 'off',
+      );
+    } catch {
+      // Private browsing and a full quota both make storage unavailable.
+    }
+  }
+
+  private restoreSettings(): void {
+    let raw: string | null = null;
+    try {
+      raw = window.localStorage.getItem(SETTINGS_STORAGE_KEY);
+    } catch {
+      return;
+    }
+    if (raw === null) {
+      return;
+    }
+
+    let saved: unknown;
+    try {
+      saved = JSON.parse(raw);
+    } catch {
+      return;
+    }
+    if (typeof saved !== 'object' || saved === null) {
+      return;
+    }
+    const data = saved as Record<string, unknown>;
+
+    if (
+      typeof data.buttons === 'number' &&
+      Number.isInteger(data.buttons) &&
+      data.buttons >= 0 &&
+      data.buttons <= 0xffff
+    ) {
+      this.selectedMask = data.buttons;
+      this.selectedGroup = highestGroup(data.buttons);
+    }
+    if (
+      typeof data.variation === 'number' &&
+      Number.isInteger(data.variation) &&
+      (data.variation & ~VARIATION_MASK) === 0
+    ) {
+      this.selectedVariationMask = data.variation as Variation;
+    }
+    if (typeof data.tempo === 'number' && Number.isFinite(data.tempo)) {
+      this.engine.setTempo(data.tempo);
+    }
+    if (typeof data.swing === 'number' && Number.isFinite(data.swing)) {
+      this.engine.setSwing(data.swing);
+    }
+    if (data.swingMode === 0 || data.swingMode === 1) {
+      this.engine.setSwingMode(data.swingMode);
+    }
+
+    this.engine.selectGroups(this.selectedMask, this.selectedVariationMask);
+  }
+
+  /**
+   * Rhythm, variation, tempo and swing are written after three seconds
+   * without a change, so a knob drag costs one write rather than one per
+   * pointer event.
+   */
+  private scheduleSettingsSave(): void {
+    if (this.settingsSaveTimer !== null) {
+      clearTimeout(this.settingsSaveTimer);
+    }
+    this.settingsSaveTimer = setTimeout(() => {
+      this.settingsSaveTimer = null;
+      try {
+        window.localStorage.setItem(
+          SETTINGS_STORAGE_KEY,
+          JSON.stringify({
+            buttons: this.selectedMask,
+            variation: this.selectedVariationMask,
+            tempo: this.engine.tempo,
+            swing: this.engine.swing,
+            swingMode: this.engine.swingMode,
+          }),
+        );
+      } catch {
+        // Private browsing and a full quota both make storage unavailable.
+      }
+    }, SETTINGS_SAVE_DELAY_MS);
   }
 
   private restoreInstrumentPositions(): void {
@@ -720,6 +868,7 @@ export class Panel {
     this.engine.selectGroups(mask, this.selectedVariationMask);
     this.renderSelection();
     this.updateStatus();
+    this.scheduleSettingsSave();
   }
 
   /**
@@ -904,6 +1053,12 @@ export class Panel {
     const firstBeat = running && step % measure === 0;
     this.pilot.classList.toggle('is-running', running);
     this.pilot.classList.toggle('is-on', firstBeat);
+    // Steps are sixteenth notes, so four to a beat; eight lamps cover eight
+    // beats and light one at a time as the transport advances.
+    const beat = Math.floor(step / 4) % this.beatLamps.length;
+    this.beatLamps.forEach((lamp, index) => {
+      lamp.classList.toggle('is-on', running && index === beat);
+    });
   }
 
   private renderLamps(lamps: number): void {
@@ -922,6 +1077,13 @@ export class Panel {
     this.fxLed.classList.toggle('is-on', on);
     this.fxButton.setAttribute('aria-pressed', on ? 'true' : 'false');
     this.fxButton.setAttribute('aria-label', on ? 'Effects on' : 'Effects off');
+  }
+
+  private renderStereo(): void {
+    const on = this.stereoEnabled;
+    this.stereoLed.classList.toggle('is-on', on);
+    this.stereoButton.setAttribute('aria-pressed', on ? 'true' : 'false');
+    this.stereoButton.setAttribute('aria-label', on ? 'Stereo on' : 'Stereo off');
   }
 
   private updateStatus(): void {

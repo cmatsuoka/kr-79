@@ -80,7 +80,7 @@ body {
 
 #app {
   width: 100%;
-  max-width: 1140px;
+  max-width: 1200px;
   min-width: 0;
 }
 
@@ -528,6 +528,38 @@ body {
   pointer-events: none;
 }
 
+/* Eight lamps in a row on the lid, one per beat of the cycle. */
+.beat-lamps {
+  position: absolute;
+  z-index: 2;
+  top: 22px;
+  left: 50%;
+  display: flex;
+  flex-direction: row;
+  gap: 14px;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.beat-lamp {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1px solid #2c0b07;
+  background: #3b120d;
+  box-shadow:
+    inset 0 1px 2px rgb(255 255 255 / 16%),
+    0 0 0 2px rgb(0 0 0 / 22%);
+}
+
+.beat-lamp.is-on {
+  background: #ff4529;
+  box-shadow:
+    0 0 5px #ff3a1f,
+    0 0 12px rgb(255 58 31 / 70%),
+    inset 0 0 2px #fff3e4;
+}
+
 .group-button,
 .transport-button {
   position: relative;
@@ -858,7 +890,7 @@ body {
 }
 
 .fx-button:active {
-  transform: translateY(1px);
+  transform: translateY(2px);
 }
 
 .fx-led {
@@ -1482,7 +1514,7 @@ body {
 .status-line,
 .footnote {
   width: 100%;
-  max-width: 1140px;
+  max-width: 1200px;
   margin: 14px auto 0;
   text-align: center;
   font-size: 12px;

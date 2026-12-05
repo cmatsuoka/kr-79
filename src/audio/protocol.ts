@@ -137,7 +137,9 @@ export interface PanelState {
   lamps: number;
   stepCount: number;
   beatsPerMeasure: number;
+  phase: number;
   step: number;
+  stepLength: number;
 }
 
 export const INITIAL_PANEL_STATE: PanelState = {
@@ -147,7 +149,9 @@ export const INITIAL_PANEL_STATE: PanelState = {
   lamps: 0,
   stepCount: 32,
   beatsPerMeasure: 4,
+  phase: 0,
   step: 0,
+  stepLength: 32,
 };
 
 export type EngineCommand =

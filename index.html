@@ -17,6 +17,17 @@
             <div class="lid">
               <div class="lid-ridge" aria-hidden="true"></div>
 
+              <div class="beat-lamps" id="beat-lamps" aria-hidden="true">
+                <span class="beat-lamp"></span>
+                <span class="beat-lamp"></span>
+                <span class="beat-lamp"></span>
+                <span class="beat-lamp"></span>
+                <span class="beat-lamp"></span>
+                <span class="beat-lamp"></span>
+                <span class="beat-lamp"></span>
+                <span class="beat-lamp"></span>
+              </div>
+
               <div class="mode-switch" id="mode-switch">
                 <button
                   class="mode-control"
@@ -47,13 +58,13 @@
               <div class="fx-control">
                 <button
                   class="fx-button"
-                  id="fx-button"
+                  id="stereo-button"
                   type="button"
                   aria-pressed="true"
-                  aria-label="Effects on"
+                  aria-label="Stereo on"
                 >
-                  <span class="fx-led is-on" id="fx-led" aria-hidden="true"></span>
-                  <span class="fx-label">FX</span>
+                  <span class="fx-led is-on" id="stereo-led" aria-hidden="true"></span>
+                  <span class="fx-label">ST</span>
                 </button>
                 <button
                   class="fx-button"
@@ -65,11 +76,13 @@
                 </button>
                 <button
                   class="fx-button"
+                  id="fx-button"
                   type="button"
-                  aria-label="CLK"
+                  aria-pressed="true"
+                  aria-label="Effects on"
                 >
-                  <span class="fx-led" aria-hidden="true"></span>
-                  <span class="fx-label">CLK</span>
+                  <span class="fx-led is-on" id="fx-led" aria-hidden="true"></span>
+                  <span class="fx-label">FX</span>
                 </button>
                 <button
                   class="fx-button"

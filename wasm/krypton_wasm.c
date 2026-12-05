@@ -15,7 +15,7 @@
 #define WASM_EXPORT EMSCRIPTEN_KEEPALIVE
 
 /*
- * The panel snapshot, int32[8]:
+ * The panel snapshot, int32[11]:
  *
  *   0  selected rhythm group (0..15), or -1 when there is no view
  *   1  selected A/B/C bank (1, 2 or 4; 0 is unlatched), or -1 when no view
@@ -25,8 +25,11 @@
  *   5  beats per measure (3, 4 or 5)
  *   6  non-zero when the group has an intro
  *   7  non-zero when the group has a fill-in
+ *   8  the play phase (KRYPTON_PLAY_*)
+ *   9  the current playhead step, zero-based
+ *  10  the length of the playing figure in steps
  */
-static int32_t panel_out[8];
+static int32_t panel_out[11];
 
 WASM_EXPORT uint32_t kr_version(void)
 {
@@ -168,21 +171,22 @@ WASM_EXPORT int32_t kr_panel_state(void *ctx)
     if (krypton_get_pattern_view((const krypton_context)ctx, &view)) {
         panel_out[0] = (int32_t)view.group;
         panel_out[1] = (int32_t)view.variation;
+        panel_out[2] = view.running ? 1 : 0;
+        panel_out[3] = (int32_t)view.lamps;
         panel_out[4] = (int32_t)view.step_count;
         panel_out[5] = (int32_t)view.beats_per_measure;
         panel_out[6] = view.intro_available ? 1 : 0;
         panel_out[7] = view.fill_available ? 1 : 0;
+        panel_out[8] = (int32_t)view.phase;
+        panel_out[9] = (int32_t)view.step;
+        panel_out[10] = (int32_t)view.step_length;
     } else {
+        for (int i = 0; i < 11; i += 1) {
+            panel_out[i] = 0;
+        }
         panel_out[0] = -1;
         panel_out[1] = -1;
-        panel_out[4] = 0;
-        panel_out[5] = 0;
-        panel_out[6] = 0;
-        panel_out[7] = 0;
     }
-
-    panel_out[2] = krypton_running((const krypton_context)ctx) ? 1 : 0;
-    panel_out[3] = (int32_t)krypton_intro_fill_lamps((const krypton_context)ctx);
 
     return (int32_t)(uintptr_t)panel_out;
 }
