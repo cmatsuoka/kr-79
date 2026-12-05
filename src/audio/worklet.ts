@@ -20,9 +20,13 @@ const PANEL_INTERVAL_BLOCKS = Math.max(
 const AUDIBLE_FLOOR = 2;
 const GROUP_BUTTON_MASK = 0xffff;
 
-/** The group the engine's priority rules pick from a button mask. */
+/**
+ * The group the engine's priority rules pick from a button mask. An empty
+ * mask falls back to group 0 (Waltz), matching the library's priority chain.
+ */
 function highestGroup(mask: number): number {
-  return 31 - Math.clz32(mask & GROUP_BUTTON_MASK);
+  const buttons = mask & GROUP_BUTTON_MASK;
+  return buttons === 0 ? 0 : 31 - Math.clz32(buttons);
 }
 
 interface WorkletOptions {

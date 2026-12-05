@@ -22,10 +22,72 @@ const DEFAULT_SWING = 0.33;
 const DEFAULT_TEMPO = 120;
 const DEFAULT_MASTER = 2 * Q16;
 
+/**
+ * How long a key has to be held down before the press counts as a long
+ * press. A short press picks a single rhythm; a long press toggles the key
+ * in the selection, so several keys can be latched one after another.
+ */
+const LONG_PRESS_MS = 500;
+
+/**
+ * The most fingers the key bed reads at once. Two is what a chord is: two
+ * fingers on two keys latch them together, the way two keys pressed at the
+ * same time do on the machine.
+ */
+const MAX_SIMULTANEOUS_KEYS = 2;
+
+/**
+ * How far a key travels while it is pressed, in the pixels of the panel.
+ * It is the translateY of the active key; the hit footprint is padded by
+ * it so a press that ends on the key still counts while the key sinks.
+ */
+const KEY_TRAVEL_PX = 4;
+
+/** A key that is being held down. */
+interface KeyPress {
+  index: number;
+  /** The long press has already been carried out. */
+  long: boolean;
+  timer: ReturnType<typeof setTimeout>;
+  /** The press is one half of a chord. */
+  chord: boolean;
+  /** The place the key was when the finger went down. */
+  footprint: Footprint | null;
+}
+
+/** The place on the panel a press belongs to. */
+interface Footprint {
+  top: number;
+  bottom: number;
+  left: number;
+  right: number;
+}
+
+function footprintOf(button: HTMLElement): Footprint {
+  const rect = button.getBoundingClientRect();
+  return {
+    top: rect.top - KEY_TRAVEL_PX,
+    bottom: rect.bottom + KEY_TRAVEL_PX,
+    left: rect.left,
+    right: rect.right,
+  };
+}
+
+/** Whether a point lies on a footprint. */
+function onFootprint(footprint: Footprint, x: number, y: number): boolean {
+  return (
+    x >= footprint.left &&
+    x <= footprint.right &&
+    y >= footprint.top &&
+    y <= footprint.bottom
+  );
+}
+
 export class Panel {
   private readonly engine: KryptonEngine;
   private readonly root: HTMLElement;
   private readonly keyButtons = new Map<number, HTMLButtonElement>();
+  private readonly pointerPresses = new Map<number, KeyPress>();
   private readonly variationButtons: HTMLButtonElement[] = [];
   private readonly instrumentKnobs: Knob[] = [];
   private readonly tempoKnob: Knob;
@@ -201,13 +263,24 @@ export class Panel {
         button.dataset.group = String(group);
         button.setAttribute('aria-label', GROUP_TITLES[group] ?? 'Rhythm');
         button.setAttribute('aria-pressed', 'false');
-        button.title = 'Click to select; Shift-click to add to a combination';
+        button.title =
+          'Click to select; long-press (or hold two keys) for a combination';
         const dimple = document.createElement('span');
         dimple.className = 'key-dimple';
         dimple.setAttribute('aria-hidden', 'true');
         button.append(dimple);
-        button.addEventListener('click', (event) => {
-          this.selectGroup(group, event);
+        button.addEventListener('pointerdown', (event) => {
+          this.onKeyPointerDown(group, button, event);
+        });
+        button.addEventListener('pointerup', (event) => {
+          this.onKeyPointerUp(group, event);
+        });
+        button.addEventListener('pointercancel', (event) => {
+          this.cancelPress(event.pointerId);
+        });
+        // A long press on a touch screen must not open the context menu.
+        button.addEventListener('contextmenu', (event) => {
+          event.preventDefault();
         });
         this.keyButtons.set(group, button);
         host.append(button);
@@ -261,21 +334,146 @@ export class Panel {
     });
   }
 
-  private selectGroup(group: number, event: MouseEvent): void {
-    const bit = 1 << group;
-    const combine = event.shiftKey || event.ctrlKey || event.metaKey;
-    let nextMask = combine ? this.selectedMask ^ bit : bit;
-    if (nextMask === 0) {
-      nextMask = bit;
-    }
-    if (nextMask === this.selectedMask) {
-      return;
-    }
-    this.selectedMask = nextMask;
-    this.selectedGroup = highestGroup(this.selectedMask);
-    this.engine.selectGroups(this.selectedMask, this.selectedVariation);
+  /** Latch a selection. The engine applies the hardware priority rules. */
+  private requestSelection(mask: number): void {
+    this.selectedMask = mask;
+    this.selectedGroup = highestGroup(mask);
+    this.engine.selectGroups(mask, this.selectedVariation);
     this.renderSelection(this.selectedVariation);
     this.updateStatus();
+  }
+
+  /**
+   * A short press picks a single rhythm: the key that was pressed becomes
+   * the only latched one. A click on a key that is already alone keeps it.
+   */
+  private applyShortPress(group: number): void {
+    const bit = 1 << group;
+    if (this.selectedMask === bit) {
+      return;
+    }
+    this.requestSelection(bit);
+  }
+
+  /**
+   * A long press works on the selection: the key joins it, or leaves it
+   * again, and the other keys keep their state. Toggling the last key off
+   * leaves the machine with no key pressed.
+   */
+  private applyLongPress(group: number): void {
+    const bit = 1 << group;
+    const next =
+      (this.selectedMask & bit) !== 0
+        ? this.selectedMask & ~bit
+        : this.selectedMask | bit;
+    this.requestSelection(next);
+  }
+
+  /**
+   * A finger goes down on a key. The press belongs to that finger, so a
+   * second finger can hold a second key at the same time.
+   */
+  private beginPointerPress(
+    group: number,
+    pointerId: number,
+    footprint: Footprint,
+  ): void {
+    const press: KeyPress = {
+      index: group,
+      long: false,
+      timer: 0,
+      chord: false,
+      footprint,
+    };
+    press.timer = setTimeout(() => {
+      if (this.pointerPresses.get(pointerId) !== press) {
+        return;
+      }
+      press.long = true;
+      this.applyLongPress(group);
+    }, LONG_PRESS_MS);
+    this.pointerPresses.set(pointerId, press);
+
+    // A second finger on another key makes a chord: the two keys latch
+    // together, the way two keys pressed at the same time do on the machine.
+    if (this.pointerPresses.size === 2) {
+      this.startChord();
+    }
+  }
+
+  /**
+   * Two keys are held down at the same time. They latch together and make
+   * the whole selection.
+   */
+  private startChord(): void {
+    let mask = 0;
+    for (const press of this.pointerPresses.values()) {
+      clearTimeout(press.timer);
+      press.chord = true;
+      mask |= 1 << press.index;
+    }
+    this.requestSelection(mask);
+  }
+
+  private endPointerPress(pointerId: number): KeyPress | null {
+    const press = this.pointerPresses.get(pointerId);
+    if (press === undefined) {
+      return null;
+    }
+    clearTimeout(press.timer);
+    this.pointerPresses.delete(pointerId);
+    return press;
+  }
+
+  /** A press that was taken back, for example when the pointer wandered off. */
+  private cancelPress(pointerId: number): void {
+    this.endPointerPress(pointerId);
+  }
+
+  private onKeyPointerDown(
+    group: number,
+    button: HTMLButtonElement,
+    event: PointerEvent,
+  ): void {
+    if (event.button !== 0) {
+      return;
+    }
+    // A second finger on the same key is the same press, not a new one.
+    for (const press of this.pointerPresses.values()) {
+      if (press.index === group) {
+        return;
+      }
+    }
+    // A chord is two keys; a third finger has nothing to latch.
+    if (this.pointerPresses.size >= MAX_SIMULTANEOUS_KEYS) {
+      return;
+    }
+    // The key travels while it is held down, so the pointer is captured:
+    // the press belongs to the key that was pressed down, even when the
+    // key moves out from under the pointer.
+    button.setPointerCapture(event.pointerId);
+
+    this.beginPointerPress(group, event.pointerId, footprintOf(button));
+  }
+
+  private onKeyPointerUp(group: number, event: PointerEvent): void {
+    const press = this.endPointerPress(event.pointerId);
+    if (press === null || press.index !== group) {
+      return;
+    }
+    // A chord has latched its keys already, and a long press has done its
+    // work when the timer ran.
+    if (press.chord || press.long) {
+      return;
+    }
+    // A press that ends outside the key is taken back.
+    if (
+      press.footprint !== null &&
+      !onFootprint(press.footprint, event.clientX, event.clientY)
+    ) {
+      return;
+    }
+    this.applyShortPress(group);
   }
 
   private setVolume(position: number): void {
@@ -354,8 +552,12 @@ export class Panel {
   }
 }
 
+/**
+ * The group the engine's priority chain picks from a button mask. An empty
+ * mask falls back to group 0 (Waltz), as the panel pull-downs do.
+ */
 function highestGroup(mask: number): number {
-  return 31 - Math.clz32(mask);
+  return mask === 0 ? 0 : 31 - Math.clz32(mask);
 }
 
 function countBits(mask: number): number {
