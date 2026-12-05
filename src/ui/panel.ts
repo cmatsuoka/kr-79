@@ -148,7 +148,7 @@ export class Panel {
       defaultValue: DEFAULT_SWING,
       ticks: 11,
       dialTicks: true,
-      noteSymbols: { left: '♪', right: '♫' },
+      swingNotes: true,
       formatValue: (value) => `${Math.round(value * 100)} percent swing`,
       onChange: (value) => {
         this.engine.setSwing(value * Q16);

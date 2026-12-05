@@ -18,7 +18,7 @@ export interface KnobOptions {
   dialTicks?: boolean;
   tickLabels?: ReadonlyArray<string>;
   endLabels?: { left?: string; right?: string };
-  noteSymbols?: { left: string; right: string };
+  swingNotes?: boolean;
   label?: string;
   formatValue?: (value: number) => string;
   onChange?: (value: number, commit: boolean) => void;
@@ -49,6 +49,59 @@ function polar(angleDegrees: number, radius: number): { x: number; y: number } {
 
 function angleFor(position: number, start: number, end: number): number {
   return start + (end - start) * clamp(position, 0, 1);
+}
+
+function notehead(x: number, y: number): SVGEllipseElement {
+  return svg('ellipse', {
+    cx: x,
+    cy: y,
+    rx: 2.7,
+    ry: 2,
+    transform: `rotate(-18 ${x} ${y})`,
+  });
+}
+
+function noteStem(x: number, top: number, bottom: number): SVGRectElement {
+  return svg('rect', {
+    x: x - 0.45,
+    y: top,
+    width: 0.9,
+    height: bottom - top,
+  });
+}
+
+function noteBeam(
+  x1: number,
+  x2: number,
+  y: number,
+  thickness: number,
+): SVGPathElement {
+  return svg('path', {
+    d: `M${x1} ${y} L${x2} ${y} L${x2} ${y + thickness} L${x1} ${y + thickness} Z`,
+  });
+}
+
+/**
+ * A pair of beamed notes. The left note is an eighth note; the right note is
+ * either a plain eighth (equal interval) or a sixteenth joined to a dotted
+ * eighth (syncopation).
+ */
+function beamedNotes(syncopated: boolean): SVGGElement {
+  const group = svg('g');
+  const stemTop = -11.5;
+  const beamThickness = 2;
+  group.append(
+    notehead(0, 0),
+    notehead(8, 0),
+    noteStem(2.2, stemTop, 0.6),
+    noteStem(10.2, stemTop, 0.6),
+    noteBeam(2.2, 10.2, stemTop, beamThickness),
+  );
+  if (syncopated) {
+    group.append(noteBeam(5, 10.2, stemTop + beamThickness + 1, 1.7));
+    group.append(svg('circle', { cx: 4, cy: 0, r: 0.85 }));
+  }
+  return group;
 }
 
 /**
@@ -218,22 +271,20 @@ export class Knob {
       root.append(left, right);
     }
 
-    if (options.noteSymbols !== undefined) {
-      const left = svg('text', {
-        x: 20,
-        y: 106,
-        'text-anchor': 'middle',
+    if (options.swingNotes === true) {
+      const equal = svg('g', {
         class: 'knob-note-symbol',
+        transform: 'translate(16 124)',
       });
-      left.textContent = options.noteSymbols.left;
-      const right = svg('text', {
-        x: 100,
-        y: 106,
-        'text-anchor': 'middle',
+      equal.append(beamedNotes(false));
+
+      const syncopated = svg('g', {
         class: 'knob-note-symbol',
+        transform: 'translate(93 124)',
       });
-      right.textContent = options.noteSymbols.right;
-      root.append(left, right);
+      syncopated.append(beamedNotes(true));
+
+      root.append(equal, syncopated);
     }
 
     element.append(root);

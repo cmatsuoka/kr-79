@@ -709,7 +709,7 @@ body {
   height: 48px;
   width: auto;
   margin-bottom: calc(31px * 25 / 770 - 48px * 10 / 869);
-  filter: drop-shadow(0 2px 2px rgb(0 0 0 / 55%));
+  filter: brightness(0.9) drop-shadow(0 2px 2px rgb(0 0 0 / 55%));
 }
 
 .brand-sub {
@@ -720,6 +720,7 @@ body {
   display: block;
   height: 31px;
   width: auto;
+  filter: brightness(0.9);
 }
 
 .control-deck {
@@ -1256,6 +1257,7 @@ body {
 .knob-note-symbol {
   font-size: 15px;
   fill: var(--print);
+  filter: brightness(0.9);
 }
 
 .knob-arc {
