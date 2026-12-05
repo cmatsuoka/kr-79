@@ -302,6 +302,20 @@ class KryptonProcessor extends AudioWorkletProcessor {
           command.value,
         );
         break;
+      case 'groupPan':
+        module._kr_set_group_pan(
+          this.context,
+          command.group,
+          command.value,
+        );
+        break;
+      case 'groupReverbSend':
+        module._kr_set_group_reverb_send(
+          this.context,
+          command.group,
+          command.value,
+        );
+        break;
       case 'trigger':
         module._kr_trigger(this.context, command.instrument);
         break;

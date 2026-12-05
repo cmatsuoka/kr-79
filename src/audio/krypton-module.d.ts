@@ -28,6 +28,8 @@ declare module '*krypton.mjs' {
     _kr_set_swing_mode(ctx: number, mode: number): void;
     _kr_set_master_volume(ctx: number, volumeQ16: number): void;
     _kr_set_group_volume(ctx: number, group: number, volumeQ16: number): void;
+    _kr_set_group_pan(ctx: number, group: number, panQ16: number): void;
+    _kr_set_group_reverb_send(ctx: number, group: number, sendQ16: number): void;
     _kr_set_instr_pan(ctx: number, instrument: number, panQ16: number): void;
     _kr_panel_state(ctx: number): number;
   }

@@ -19,6 +19,8 @@ interface Settings {
   swingMode: number;
   masterVolume: number;
   groupVolumes: number[];
+  groupPans: number[];
+  groupReverbSends: number[];
 }
 
 function defaultSettings(): Settings {
@@ -31,6 +33,8 @@ function defaultSettings(): Settings {
     groupVolumes: Array.from({ length: GROUP_COUNT }, () =>
       groupGainFromKnob(0.72),
     ),
+    groupPans: Array.from({ length: GROUP_COUNT }, () => Math.round(0.5 * Q16)),
+    groupReverbSends: Array.from({ length: GROUP_COUNT }, () => 0),
   };
 }
 
@@ -191,6 +195,32 @@ export class KryptonEngine {
     this.post({ type: 'groupVolume', group, value: this.settings.groupVolumes[group] });
   }
 
+  setGroupPan(group: number, valueQ16: number): void {
+    if (group < 0 || group >= this.settings.groupPans.length) {
+      return;
+    }
+    this.settings.groupPans[group] = Math.min(
+      Q16,
+      Math.max(0, Math.round(valueQ16)),
+    );
+    this.post({ type: 'groupPan', group, value: this.settings.groupPans[group] });
+  }
+
+  setGroupReverbSend(group: number, valueQ16: number): void {
+    if (group < 0 || group >= this.settings.groupReverbSends.length) {
+      return;
+    }
+    this.settings.groupReverbSends[group] = Math.min(
+      Q16,
+      Math.max(0, Math.round(valueQ16)),
+    );
+    this.post({
+      type: 'groupReverbSend',
+      group,
+      value: this.settings.groupReverbSends[group],
+    });
+  }
+
   async dispose(): Promise<void> {
     this.node?.disconnect();
     this.node = null;
@@ -305,6 +335,12 @@ export class KryptonEngine {
     this.post({ type: 'masterVolume', value: this.settings.masterVolume });
     this.settings.groupVolumes.forEach((value, group) => {
       this.post({ type: 'groupVolume', group, value });
+    });
+    this.settings.groupPans.forEach((value, group) => {
+      this.post({ type: 'groupPan', group, value });
+    });
+    this.settings.groupReverbSends.forEach((value, group) => {
+      this.post({ type: 'groupReverbSend', group, value });
     });
   }
 

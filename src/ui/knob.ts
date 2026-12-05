@@ -345,6 +345,21 @@ export class Knob {
     return this.value;
   }
 
+  /** Update the spoken description when the knob's function changes. */
+  setDescription(
+    ariaLabel: string,
+    formatValue: (value: number) => string,
+  ): void {
+    this.element.setAttribute('aria-label', ariaLabel);
+    this.options.formatValue = formatValue;
+    this.element.setAttribute('aria-valuetext', formatValue(this.value));
+  }
+
+  /** Update where a double-click returns the knob. */
+  setDefaultValue(value: number): void {
+    this.options.defaultValue = value;
+  }
+
   private readonly onPointerDown = (event: PointerEvent): void => {
     event.preventDefault();
     this.dragging = true;

@@ -14,15 +14,44 @@
       <div class="stage">
         <div class="unit">
           <div class="machine">
-            <div class="lid" aria-hidden="true">
-              <div class="lid-ridge"></div>
+            <div class="lid">
+              <div class="lid-ridge" aria-hidden="true"></div>
+
+              <div class="mode-switch" id="mode-switch">
+                <button
+                  class="mode-control"
+                  id="mode-control"
+                  type="button"
+                  role="slider"
+                  tabindex="-1"
+                  aria-label="Top cover selector"
+                  aria-valuemin="0"
+                  aria-valuemax="2"
+                  aria-valuenow="1"
+                  aria-valuetext="VOLUME"
+                  data-mode="1"
+                >
+                  <span class="mode-housing">
+                    <span class="mode-slot">
+                      <span class="mode-lever"></span>
+                    </span>
+                  </span>
+                </button>
+                <div class="mode-labels" aria-hidden="true">
+                  <span class="mode-label mode-label-pan">PAN</span>
+                  <span class="mode-label mode-label-volume">VOLUME</span>
+                  <span class="mode-label mode-label-reverb">REVERB</span>
+                </div>
+              </div>
             </div>
 
             <div class="face">
               <section class="left-panel" aria-label="Rhythm selection">
                 <div class="instrument-strip">
                   <div class="instrument-knobs" id="instrument-knobs"></div>
-                  <div class="strip-caption">INSTRUMENTS VOLUME</div>
+                  <div class="strip-caption" id="instrument-caption">
+                    INSTRUMENTS VOLUME
+                  </div>
                 </div>
 
                 <div class="rhythm-block">

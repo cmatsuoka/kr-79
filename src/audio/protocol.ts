@@ -161,6 +161,8 @@ export type EngineCommand =
   | { type: 'swingMode'; mode: number }
   | { type: 'masterVolume'; value: number }
   | { type: 'groupVolume'; group: number; value: number }
+  | { type: 'groupPan'; group: number; value: number }
+  | { type: 'groupReverbSend'; group: number; value: number }
   | { type: 'trigger'; instrument: number }
   | { type: 'sync' };
 

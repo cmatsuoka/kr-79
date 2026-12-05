@@ -20,12 +20,23 @@ import {
   type Variation,
 } from '../audio/protocol';
 import { Knob } from './knob';
+import { ModeSwitch } from './mode-switch';
 
 const DEFAULT_KNOB_POSITION = 0.72;
 // Middle travel is the classic 2:1 triplet (about 66% swing).
 const DEFAULT_SWING = 0.5;
 const DEFAULT_TEMPO = 120;
 const DEFAULT_MASTER = 2 * Q16;
+const DEFAULT_GROUP_PAN = 0.5;
+const DEFAULT_GROUP_REVERB = 0;
+
+/** The positions of the top-cover selector, in panel order. */
+const INSTRUMENT_MODE_PAN = 0;
+const INSTRUMENT_MODE_VOLUME = 1;
+const INSTRUMENT_MODE_REVERB = 2;
+
+/** Where the six instrument knobs keep their three sets of positions. */
+const INSTRUMENT_STORAGE_KEY = 'kr79.instrument-positions.v2';
 
 /**
  * How long a key has to be held down before the press counts as a long
@@ -108,6 +119,7 @@ export class Panel {
   private readonly variationPresses = new Map<number, VariationPress>();
   private readonly variationButtons: HTMLButtonElement[] = [];
   private readonly instrumentKnobs: Knob[] = [];
+  private readonly instrumentCaption: HTMLElement;
   private readonly tempoKnob: Knob;
   private readonly swingKnob: Knob;
   private readonly volumeKnob: Knob;
@@ -123,6 +135,15 @@ export class Panel {
   private selectedGroup = 13;
   private selectedVariationMask: Variation = VARIATION_A;
 
+  /** What the six small knobs control, as set by the top-cover switch. */
+  private instrumentMode = INSTRUMENT_MODE_VOLUME;
+  private readonly instrumentPositions: number[][] = [
+    Array.from({ length: VOLUME_GROUP_NAMES.length }, () => DEFAULT_GROUP_PAN),
+    Array.from({ length: VOLUME_GROUP_NAMES.length }, () => DEFAULT_KNOB_POSITION),
+    Array.from({ length: VOLUME_GROUP_NAMES.length }, () => DEFAULT_GROUP_REVERB),
+  ];
+  private saveTimer: ReturnType<typeof setTimeout> | null = null;
+
   constructor(engine: KryptonEngine, root: HTMLElement) {
     this.engine = engine;
     this.root = root;
@@ -131,6 +152,7 @@ export class Panel {
     const namesUpper = this.query('#names-upper');
     const namesLower = this.query('#names-lower');
     const instrumentKnobs = this.query('#instrument-knobs');
+    this.instrumentCaption = this.query('#instrument-caption');
     this.swingModeButton = this.query<HTMLButtonElement>('#swing-mode');
     this.startButton = this.query<HTMLButtonElement>('#start-button');
     this.introButton = this.query<HTMLButtonElement>('#intro-button');
@@ -143,7 +165,12 @@ export class Panel {
     this.buildNames(namesLower, GROUP_ROWS[1] ?? []);
     this.buildKeyGrid(keyGrid);
     this.buildVariationButtons();
+    this.restoreInstrumentPositions();
     this.buildInstrumentKnobs(instrumentKnobs);
+    this.applyInstrumentPositions();
+    new ModeSwitch(this.query('#mode-switch'), (mode) => {
+      this.setInstrumentMode(mode);
+    });
 
     this.swingKnob = new Knob({
       ariaLabel: 'Swing amount',
@@ -474,20 +501,23 @@ export class Panel {
 
   private buildInstrumentKnobs(host: HTMLElement): void {
     VOLUME_GROUP_NAMES.forEach((name, group) => {
+      const value =
+        this.instrumentPositions[this.instrumentMode]?.[group] ??
+        DEFAULT_KNOB_POSITION;
       const knob = new Knob({
         ariaLabel: `${name.replace(/\n/g, ' ')} volume`,
         size: 'small',
-        value: DEFAULT_KNOB_POSITION,
+        value,
         min: 0,
         max: 1,
-        defaultValue: DEFAULT_KNOB_POSITION,
+        defaultValue: value,
         ticks: 11,
         endLabels: { left: '0', right: 'MAX' },
         label: name,
-        formatValue: (value) =>
-          `${name.replace(/\n/g, ' ')} ${Math.round(value * 100)} percent`,
-        onChange: (value) => {
-          this.engine.setGroupVolume(group, groupGainFromKnob(value));
+        formatValue: (current) =>
+          `${name.replace(/\n/g, ' ')} ${Math.round(current * 100)} percent`,
+        onChange: (next) => {
+          this.onInstrumentKnob(group, next);
         },
       });
       const cell = document.createElement('div');
@@ -495,6 +525,154 @@ export class Panel {
       cell.append(knob.element);
       host.append(cell);
       this.instrumentKnobs.push(knob);
+    });
+    this.updateInstrumentLabels();
+  }
+
+  private onInstrumentKnob(group: number, value: number): void {
+    const positions = this.instrumentPositions[this.instrumentMode];
+    if (positions === undefined) {
+      return;
+    }
+    positions[group] = value;
+    if (this.instrumentMode === INSTRUMENT_MODE_PAN) {
+      this.engine.setGroupPan(group, Math.round(value * Q16));
+    } else if (this.instrumentMode === INSTRUMENT_MODE_VOLUME) {
+      this.engine.setGroupVolume(group, groupGainFromKnob(value));
+    } else if (this.instrumentMode === INSTRUMENT_MODE_REVERB) {
+      this.engine.setGroupReverbSend(group, Math.round(value * Q16));
+    }
+    this.scheduleInstrumentSave();
+    this.updateInstrumentLabels();
+  }
+
+  /**
+   * The three sets of knob positions outlive a visit to the page. They are
+   * written a second after the last move, so a drag costs one write, not
+   * one per pointer event.
+   */
+  private scheduleInstrumentSave(): void {
+    if (this.saveTimer !== null) {
+      clearTimeout(this.saveTimer);
+    }
+    this.saveTimer = setTimeout(() => {
+      this.saveTimer = null;
+      try {
+        window.localStorage.setItem(
+          INSTRUMENT_STORAGE_KEY,
+          JSON.stringify(this.instrumentPositions),
+        );
+      } catch {
+        // Private browsing and a full quota both make storage unavailable.
+      }
+    }, 1000);
+  }
+
+  private applyInstrumentPositions(): void {
+    const pans = this.instrumentPositions[INSTRUMENT_MODE_PAN] ?? [];
+    const volumes = this.instrumentPositions[INSTRUMENT_MODE_VOLUME] ?? [];
+    const sends = this.instrumentPositions[INSTRUMENT_MODE_REVERB] ?? [];
+    VOLUME_GROUP_NAMES.forEach((_name, group) => {
+      this.engine.setGroupPan(
+        group,
+        Math.round((pans[group] ?? DEFAULT_GROUP_PAN) * Q16),
+      );
+      this.engine.setGroupVolume(
+        group,
+        groupGainFromKnob(volumes[group] ?? DEFAULT_KNOB_POSITION),
+      );
+      this.engine.setGroupReverbSend(
+        group,
+        Math.round((sends[group] ?? DEFAULT_GROUP_REVERB) * Q16),
+      );
+    });
+  }
+
+  private restoreInstrumentPositions(): void {
+    let raw: string | null = null;
+    try {
+      raw = window.localStorage.getItem(INSTRUMENT_STORAGE_KEY);
+    } catch {
+      return;
+    }
+    if (raw === null) {
+      return;
+    }
+
+    let saved: unknown;
+    try {
+      saved = JSON.parse(raw);
+    } catch {
+      return;
+    }
+    if (!Array.isArray(saved)) {
+      return;
+    }
+
+    saved.forEach((values, mode) => {
+      const target = this.instrumentPositions[mode];
+      if (target === undefined || !Array.isArray(values)) {
+        return;
+      }
+      values.forEach((value, group) => {
+        if (group >= target.length || typeof value !== 'number') {
+          return;
+        }
+        if (Number.isFinite(value) && value >= 0 && value <= 1) {
+          target[group] = value;
+        }
+      });
+    });
+  }
+
+  private setInstrumentMode(mode: number): void {
+    if (mode !== INSTRUMENT_MODE_PAN && mode !== INSTRUMENT_MODE_VOLUME &&
+        mode !== INSTRUMENT_MODE_REVERB) {
+      return;
+    }
+    if (mode === this.instrumentMode) {
+      return;
+    }
+    this.instrumentMode = mode;
+    const positions = this.instrumentPositions[mode] ?? [];
+    const fallback =
+      mode === INSTRUMENT_MODE_VOLUME
+        ? DEFAULT_KNOB_POSITION
+        : mode === INSTRUMENT_MODE_REVERB
+          ? DEFAULT_GROUP_REVERB
+          : DEFAULT_GROUP_PAN;
+    this.instrumentKnobs.forEach((knob, group) => {
+      knob.setValue(positions[group] ?? fallback, false);
+      knob.setDefaultValue(fallback);
+    });
+    this.updateInstrumentLabels();
+  }
+
+  private updateInstrumentLabels(): void {
+    const pan = this.instrumentMode === INSTRUMENT_MODE_PAN;
+    const reverb = this.instrumentMode === INSTRUMENT_MODE_REVERB;
+    this.instrumentCaption.textContent = pan
+      ? 'INSTRUMENTS PAN'
+      : reverb
+        ? 'INSTRUMENTS REVERB'
+        : 'INSTRUMENTS VOLUME';
+    this.instrumentKnobs.forEach((knob, group) => {
+      const name = (VOLUME_GROUP_NAMES[group] ?? '').replace(/\n/g, ' ');
+      if (pan) {
+        knob.setDescription(`${name} pan`, (value) =>
+          `${name} ${panDescription(value)}`,
+        );
+      } else if (reverb) {
+        knob.setDescription(
+          `${name} reverb`,
+          (value) => `${name} ${Math.round(value * 100)} percent reverb`,
+        );
+      } else {
+        knob.setDescription(
+          `${name} volume`,
+          (value) => `${name} ${Math.round(value * 100)} percent`,
+        );
+      }
     });
   }
 
@@ -737,4 +915,13 @@ function countBits(mask: number): number {
     count += 1;
   }
   return count;
+}
+
+/** How far a pan knob sits from the centre, spoken as left or right. */
+function panDescription(value: number): string {
+  const percent = Math.round(Math.abs(value - 0.5) * 200);
+  if (percent < 1) {
+    return 'centre';
+  }
+  return value < 0.5 ? `${percent} percent left` : `${percent} percent right`;
 }

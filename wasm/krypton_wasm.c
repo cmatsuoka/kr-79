@@ -145,6 +145,17 @@ WASM_EXPORT void kr_set_group_volume(void *ctx, int32_t group, int32_t volume_q1
     krypton_set_group_volume(ctx, (krypton_volume_group)group, volume_q16);
 }
 
+WASM_EXPORT void kr_set_group_pan(void *ctx, int32_t group, int32_t pan_q16)
+{
+    krypton_set_group_pan(ctx, (krypton_volume_group)group, pan_q16);
+}
+
+WASM_EXPORT void kr_set_group_reverb_send(void *ctx, int32_t group,
+                                          int32_t send_q16)
+{
+    krypton_set_group_reverb_send(ctx, (krypton_volume_group)group, send_q16);
+}
+
 WASM_EXPORT void kr_set_instr_pan(void *ctx, int32_t instrument, int32_t pan_q16)
 {
     krypton_set_instr_pan(ctx, (krypton_instr)instrument, pan_q16);
