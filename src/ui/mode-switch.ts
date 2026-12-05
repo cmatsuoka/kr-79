@@ -2,10 +2,9 @@ const MODES = ['PAN', 'VOLUME', 'REVERB'] as const;
 
 /**
  * The fraction of the slot height where each detent sits. The lever is 20 px
- * tall inside a 68 px slot with 3 px of travel at either end, so its centre
- * runs from 13 px to 55 px.
+ * tall inside a 56 px slot, so its centre runs from 13 px to 43 px.
  */
-const DETENTS = [13 / 68, 0.5, 55 / 68] as const;
+const DETENTS = [13 / 56, 0.5, 43 / 56] as const;
 
 const DEFAULT_MODE = 1;
 
@@ -52,6 +51,7 @@ export class ModeSwitch {
     control.addEventListener('pointermove', this.onPointerMove);
     control.addEventListener('pointerup', this.onPointerUp);
     control.addEventListener('pointercancel', this.onPointerUp);
+    control.addEventListener('wheel', this.onWheel, { passive: false });
 
     this.render();
   }
@@ -61,7 +61,10 @@ export class ModeSwitch {
     if (rect.height === 0) {
       return;
     }
-    const next = closestDetent(clientY - rect.top, rect.height);
+    this.setMode(closestDetent(clientY - rect.top, rect.height));
+  }
+
+  private setMode(next: number): void {
     if (next === this.mode) {
       return;
     }
@@ -104,5 +107,17 @@ export class ModeSwitch {
     if (this.control.hasPointerCapture(event.pointerId)) {
       this.control.releasePointerCapture(event.pointerId);
     }
+  };
+
+  private readonly onWheel = (event: WheelEvent): void => {
+    if (event.deltaY === 0) {
+      return;
+    }
+    event.preventDefault();
+    const next = Math.min(
+      MODES.length - 1,
+      Math.max(0, this.mode + (event.deltaY < 0 ? -1 : 1)),
+    );
+    this.setMode(next);
   };
 }
