@@ -19,7 +19,8 @@ import {
 import { Knob } from './knob';
 
 const DEFAULT_KNOB_POSITION = 0.72;
-const DEFAULT_SWING = 0.33;
+// Middle travel is the classic 2:1 triplet (about 66% swing).
+const DEFAULT_SWING = 0.5;
 const DEFAULT_TEMPO = 120;
 const DEFAULT_MASTER = 2 * Q16;
 

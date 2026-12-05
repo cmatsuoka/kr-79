@@ -24,7 +24,8 @@ interface Settings {
 function defaultSettings(): Settings {
   return {
     tempo: 120,
-    swing: Math.round(0.33 * Q16),
+    // Middle travel is the classic 2:1 triplet (about 66% swing).
+    swing: Math.round(0.5 * Q16),
     swingMode: 0,
     masterVolume: 2 * Q16,
     groupVolumes: Array.from({ length: GROUP_COUNT }, () =>
