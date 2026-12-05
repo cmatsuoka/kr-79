@@ -133,7 +133,7 @@ export class Panel {
   private readonly fxLed: HTMLElement;
   private readonly stereoButton: HTMLButtonElement;
   private readonly stereoLed: HTMLElement;
-  private stereoEnabled = true;
+  private stereoEnabled = false;
   private readonly pilot: HTMLElement;
   private readonly beatLamps: HTMLElement[];
   private readonly introLamp: HTMLElement;

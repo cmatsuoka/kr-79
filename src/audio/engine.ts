@@ -36,7 +36,7 @@ function defaultSettings(): Settings {
     ),
     groupPans: Array.from({ length: GROUP_COUNT }, () => Math.round(0.5 * Q16)),
     groupReverbSends: Array.from({ length: GROUP_COUNT }, () => 0),
-    fxEnabled: true,
+    fxEnabled: false,
   };
 }
 
