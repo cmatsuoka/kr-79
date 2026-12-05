@@ -126,6 +126,8 @@ export class Panel {
   private readonly swingModeButton: HTMLButtonElement;
   private readonly startButton: HTMLButtonElement;
   private readonly introButton: HTMLButtonElement;
+  private readonly fxButton: HTMLButtonElement;
+  private readonly fxLed: HTMLElement;
   private readonly pilot: HTMLElement;
   private readonly introLamp: HTMLElement;
   private readonly fillLamp: HTMLElement;
@@ -156,6 +158,8 @@ export class Panel {
     this.swingModeButton = this.query<HTMLButtonElement>('#swing-mode');
     this.startButton = this.query<HTMLButtonElement>('#start-button');
     this.introButton = this.query<HTMLButtonElement>('#intro-button');
+    this.fxButton = this.query<HTMLButtonElement>('#fx-button');
+    this.fxLed = this.query('#fx-led');
     this.pilot = this.query('#pilot-lamp');
     this.introLamp = this.query('#intro-lamp');
     this.fillLamp = this.query('#fill-lamp');
@@ -243,6 +247,11 @@ export class Panel {
       this.engine.introFill();
     });
 
+    this.fxButton.addEventListener('click', () => {
+      this.engine.setEffectsEnabled(!this.engine.fxEnabled);
+      this.renderFx();
+    });
+
     this.swingModeButton.addEventListener('click', () => {
       const next = this.swingModeButton.getAttribute('aria-checked') === 'true' ? 0 : 1;
       this.engine.setSwingMode(next);
@@ -263,6 +272,7 @@ export class Panel {
     }
 
     this.renderSwingMode(this.engine.swingMode);
+    this.renderFx();
     this.render(this.engine.panel);
   }
 
@@ -878,6 +888,13 @@ export class Panel {
     const all = mode === 1;
     this.swingModeButton.classList.toggle('is-all', all);
     this.swingModeButton.setAttribute('aria-checked', all ? 'true' : 'false');
+  }
+
+  private renderFx(): void {
+    const on = this.engine.fxEnabled;
+    this.fxLed.classList.toggle('is-on', on);
+    this.fxButton.setAttribute('aria-pressed', on ? 'true' : 'false');
+    this.fxButton.setAttribute('aria-label', on ? 'Effects on' : 'Effects off');
   }
 
   private updateStatus(): void {

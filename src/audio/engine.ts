@@ -21,6 +21,7 @@ interface Settings {
   groupVolumes: number[];
   groupPans: number[];
   groupReverbSends: number[];
+  fxEnabled: boolean;
 }
 
 function defaultSettings(): Settings {
@@ -35,6 +36,7 @@ function defaultSettings(): Settings {
     ),
     groupPans: Array.from({ length: GROUP_COUNT }, () => Math.round(0.5 * Q16)),
     groupReverbSends: Array.from({ length: GROUP_COUNT }, () => 0),
+    fxEnabled: true,
   };
 }
 
@@ -93,6 +95,10 @@ export class KryptonEngine {
 
   get swingMode(): number {
     return this.settings.swingMode;
+  }
+
+  get fxEnabled(): boolean {
+    return this.settings.fxEnabled;
   }
 
   get sampleRate(): number {
@@ -217,7 +223,31 @@ export class KryptonEngine {
     this.post({
       type: 'groupReverbSend',
       group,
-      value: this.settings.groupReverbSends[group],
+      value: this.settings.fxEnabled
+        ? (this.settings.groupReverbSends[group] ?? 0)
+        : 0,
+    });
+  }
+
+  /**
+   * Gate the send bus without losing the sends themselves. Disabling posts a
+   * zero send for every group; enabling posts the stored sends again.
+   */
+  setEffectsEnabled(enabled: boolean): void {
+    this.settings.fxEnabled = enabled;
+    if (!enabled) {
+      // Drop queued sends so a disable issued before the node exists cannot
+      // be undone by a stale send that is still waiting in the queue.
+      this.pending = this.pending.filter(
+        (command) => command.type !== 'groupReverbSend',
+      );
+    }
+    this.settings.groupReverbSends.forEach((value, group) => {
+      this.post({
+        type: 'groupReverbSend',
+        group,
+        value: enabled ? value : 0,
+      });
     });
   }
 
@@ -340,7 +370,11 @@ export class KryptonEngine {
       this.post({ type: 'groupPan', group, value });
     });
     this.settings.groupReverbSends.forEach((value, group) => {
-      this.post({ type: 'groupReverbSend', group, value });
+      this.post({
+        type: 'groupReverbSend',
+        group,
+        value: this.settings.fxEnabled ? value : 0,
+      });
     });
   }
 
