@@ -6,16 +6,18 @@
 # copied into KRYPTON_DIR, where they are compiled. The source tree is
 # never written to: it may be a checkout that belongs to somebody else.
 #
-# By default the sibling checkout ../krypton is used when present, because
-# it is the working copy of the library this panel is written against.
+# By default the pinned upstream commit is fetched from KRYPTON_REPO. Point
+# KRYPTON_SOURCE at a local checkout to build from the filesystem instead.
 
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-KRYPTON_REPO="${KRYPTON_REPO:-}"
-KRYPTON_COMMIT="${KRYPTON_COMMIT:-}"
-KRYPTON_SIBLING="${KRYPTON_SIBLING:-$ROOT/../krypton}"
+KRYPTON_REPO="${KRYPTON_REPO:-https://github.com/cmatsuoka/libkrypton.git}"
+# Pinned for reproducibility. Update deliberately.
+KRYPTON_COMMIT="${KRYPTON_COMMIT:-cc8b611174daa9a32c4cfd160333e76df58b1d07}"
+# A local checkout to build from instead of the pinned commit.
 KRYPTON_SOURCE="${KRYPTON_SOURCE:-}"
+# The sources the build actually compiles: a copy of the sources above.
 KRYPTON_DIR="${KRYPTON_DIR:-$ROOT/vendor/krypton}"
 EMCC="${EMCC:-emcc}"
 OUT_DIR="$ROOT/build"
@@ -35,40 +37,35 @@ fi
 
 # Where the pristine sources come from.
 if [ -z "$KRYPTON_SOURCE" ]; then
-    if [ -f "$KRYPTON_SIBLING/include/krypton.h" ]; then
-        KRYPTON_SOURCE="$KRYPTON_SIBLING"
-    else
-        KRYPTON_SOURCE="$ROOT/vendor/krypton-src"
-    fi
+    KRYPTON_SOURCE="$ROOT/vendor/krypton-src"
 fi
 
 if [ ! -f "$KRYPTON_SOURCE/include/krypton.h" ]; then
-    if [ -z "$KRYPTON_REPO" ]; then
-        cat >&2 <<EOF
-error: libkrypton was not found.
-
-Checked: $KRYPTON_SOURCE
-
-Put a checkout at ../krypton, or point the build at one:
-
-  KRYPTON_SOURCE=/path/to/krypton npm run build:wasm
-
-A remote checkout can be fetched as well:
-
-  KRYPTON_REPO=https://example.invalid/krypton.git KRYPTON_COMMIT=<sha> npm run build:wasm
-EOF
-        exit 1
-    fi
-
+    # No local checkout: fetch the pinned upstream commit.
     if [ ! -d "$KRYPTON_SOURCE/.git" ]; then
         mkdir -p "$(dirname "$KRYPTON_SOURCE")"
         git clone "$KRYPTON_REPO" "$KRYPTON_SOURCE"
     fi
 
-    if [ -n "$KRYPTON_COMMIT" ]; then
-        git -C "$KRYPTON_SOURCE" fetch --depth 1 origin "$KRYPTON_COMMIT"
-        git -C "$KRYPTON_SOURCE" checkout --force --detach "$KRYPTON_COMMIT"
+    if ! git -C "$KRYPTON_SOURCE" fetch --depth 1 origin "$KRYPTON_COMMIT"; then
+        cat >&2 <<EOF
+error: the pinned engine commit could not be fetched.
+
+  $KRYPTON_COMMIT
+
+The commit has to be in the upstream repository:
+
+  git -C $KRYPTON_SOURCE fetch origin $KRYPTON_COMMIT
+
+A local checkout of the library can be used instead:
+
+  KRYPTON_SOURCE=/path/to/libkrypton npm run build:wasm
+EOF
+        exit 1
     fi
+
+    # The checkout is forced so the pinned commit is what gets built.
+    git -C "$KRYPTON_SOURCE" checkout --force --detach "$KRYPTON_COMMIT"
 fi
 
 if [ ! -d "$KRYPTON_SOURCE/src" ]; then
