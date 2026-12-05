@@ -21,6 +21,7 @@
   --print-row-b: #f0ecdf;
   --print-row-c: #9ac97a;
   --line: rgb(214 206 182 / 58%);
+  --line-divider: rgb(208 201 178 / 64%);
   --line-soft: rgb(214 206 182 / 24%);
   --orange: #e36a00;
   --cream: #f0e6c3;
@@ -206,7 +207,7 @@ body {
 .instrument-strip {
   flex: 0 0 auto;
   margin: -16px 0 0 27px;
-  border: 1px solid var(--line);
+  border: 2px solid var(--line-divider);
   border-top: 0;
   border-radius: 0 0 2px 2px;
   padding: 19px 10px 4px;
@@ -238,7 +239,7 @@ body {
 .strip-caption {
   margin: 12px -10px 0;
   padding: 6px 10px 0;
-  border-top: 1px solid var(--line);
+  border-top: 2px solid var(--line-divider);
 }
 
 .rhythm-block {
@@ -260,8 +261,8 @@ body {
   top: 24px;
   right: 0;
   bottom: 1px;
-  width: 1px;
-  background: var(--line);
+  width: 2px;
+  background: var(--line-divider);
   pointer-events: none;
 }
 
@@ -294,7 +295,7 @@ body {
   left: 27px;
   right: 0;
   top: 0;
-  height: 1px;
+  height: 2px;
   background: var(--line);
   pointer-events: none;
 }
@@ -350,7 +351,7 @@ body {
   pointer-events: none;
   background:
     linear-gradient(var(--line), var(--line)) left top / 1px 6px no-repeat,
-    linear-gradient(var(--line), var(--line)) left bottom / 100% 1px no-repeat,
+    linear-gradient(var(--line), var(--line)) left bottom / 100% 2px no-repeat,
     linear-gradient(var(--line), var(--line)) right top / 1px 6px no-repeat,
     repeating-linear-gradient(90deg, var(--line) 0 1px, transparent 1px 82px);
 }
@@ -777,8 +778,8 @@ body {
 }
 
 .control-zone {
-  border-right: 1px solid var(--line-soft);
-  border-bottom: 1px solid var(--line);
+  border-right: 2px solid var(--line-soft);
+  border-bottom: 2px solid var(--line-divider);
 }
 
 .tempo-zone,
@@ -794,10 +795,10 @@ body {
   border-bottom: 0;
   /* Upper divider (swing vs tempo) runs from the rule under TEMPO/VOLUME
      up to the rule above the first rhythm-name row. */
-  background-image: linear-gradient(var(--line), var(--line));
+  background-image: linear-gradient(var(--line-divider), var(--line-divider));
   background-repeat: no-repeat;
   background-position: right 0 top 14px;
-  background-size: 1px calc(100% - 218px);
+  background-size: 2px calc(100% - 218px);
 }
 
 /* Box the SWING BEAT caption with a rule above and below it. */
@@ -807,8 +808,8 @@ body {
   position: absolute;
   left: -4px;
   right: 0;
-  height: 1px;
-  background: var(--line);
+  height: 2px;
+  background: var(--line-divider);
   pointer-events: none;
 }
 
@@ -826,10 +827,10 @@ body {
   border-right: 0;
   /* Divider between TEMPO and VOLUME starts level with the rule to the
      left of the tempo knob and stops at the rule under the texts. */
-  background-image: linear-gradient(var(--line), var(--line));
+  background-image: linear-gradient(var(--line-divider), var(--line-divider));
   background-repeat: no-repeat;
   background-position: right 0 top 14px;
-  background-size: 1px calc(100% - 28.9px);
+  background-size: 2px calc(100% - 28.9px);
 }
 
 .volume-zone {
@@ -838,10 +839,10 @@ body {
   border-right: 0;
   /* Right divider from the rule under VOLUME up to the level where the
      TEMPO/VOLUME divider begins. */
-  background-image: linear-gradient(var(--line), var(--line));
+  background-image: linear-gradient(var(--line-divider), var(--line-divider));
   background-repeat: no-repeat;
   background-position: right 0 top 14px;
-  background-size: 1px calc(100% - 32px);
+  background-size: 2px calc(100% - 32px);
 }
 
 .button-zone {
@@ -858,8 +859,8 @@ body {
   left: 0;
   right: 0;
   top: 18px;
-  height: 1px;
-  background: var(--line);
+  height: 2px;
+  background: var(--line-divider);
   pointer-events: none;
 }
 
@@ -870,11 +871,11 @@ body {
   /* Left divider (swing vs intro) and right divider (intro vs start)
      both run from the caption rule down to the rule below SWING BEAT. */
   background-image:
-    linear-gradient(var(--line), var(--line)),
-    linear-gradient(var(--line), var(--line));
+    linear-gradient(var(--line-divider), var(--line-divider)),
+    linear-gradient(var(--line-divider), var(--line-divider));
   background-repeat: no-repeat, no-repeat;
   background-position: left top, right top;
-  background-size: 1px calc(100% - 2.6px), 1px calc(100% - 2.6px);
+  background-size: 2px calc(100% - 2.6px), 2px calc(100% - 2.6px);
 }
 
 .start-zone {
@@ -890,9 +891,9 @@ body {
   position: absolute;
   top: 0;
   right: 0;
-  width: 1px;
+  width: 2px;
   height: calc(100% - 2.6px);
-  background: var(--line);
+  background: var(--line-divider);
   pointer-events: none;
 }
 
@@ -926,14 +927,14 @@ body {
   width: calc(100% + 16px);
   margin: 11px -8px 0;
   padding: 3px 0;
-  border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
+  border-top: 2px solid var(--line-divider);
+  border-bottom: 2px solid var(--line-divider);
   font-size: 11px;
   font-weight: 600;
 }
 
 .swing-zone .zone-caption {
-  margin-top: 74.4px;
+  margin-top: 50.4px;
   font-size: 12px;
   font-weight: 600;
 }
@@ -944,7 +945,7 @@ body {
   align-items: center;
   justify-content: center;
   gap: 10px;
-  margin-top: 12px;
+  margin-top: 36px;
 }
 
 .switch-label {
