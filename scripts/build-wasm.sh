@@ -14,7 +14,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 KRYPTON_REPO="${KRYPTON_REPO:-https://github.com/cmatsuoka/libkrypton.git}"
 # Pinned for reproducibility. Update deliberately.
-KRYPTON_COMMIT="${KRYPTON_COMMIT:-5c64f6bc30d870efc6e82835b654c74d33d46d9d}"
+KRYPTON_COMMIT="${KRYPTON_COMMIT:-5197b8fbfdc73b0a6e4476b2712d959c1bc102e3}"
 # A local checkout to build from instead of the pinned commit.
 KRYPTON_SOURCE="${KRYPTON_SOURCE:-}"
 # The sources the build actually compiles: a copy of the sources above.
@@ -35,14 +35,13 @@ EOF
     exit 1
 fi
 
-# Where the pristine sources come from.
+# Where the pristine sources come from. Unless a local checkout was given,
+# fetch the pinned upstream commit so an existing cache cannot go stale.
 if [ -z "$KRYPTON_SOURCE" ]; then
     KRYPTON_SOURCE="$ROOT/vendor/krypton-src"
-fi
 
-if [ ! -f "$KRYPTON_SOURCE/include/krypton.h" ]; then
-    # No local checkout: fetch the pinned upstream commit.
     if [ ! -d "$KRYPTON_SOURCE/.git" ]; then
+        rm -rf "$KRYPTON_SOURCE"
         mkdir -p "$(dirname "$KRYPTON_SOURCE")"
         git clone "$KRYPTON_REPO" "$KRYPTON_SOURCE"
     fi

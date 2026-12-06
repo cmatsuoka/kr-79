@@ -19,6 +19,7 @@ import {
   type PanelState,
   type Variation,
 } from '../audio/protocol';
+import { MidiController } from '../midi';
 import { Knob } from './knob';
 import { ModeSwitch } from './mode-switch';
 
@@ -133,6 +134,11 @@ export class Panel {
   private readonly fxLed: HTMLElement;
   private readonly stereoButton: HTMLButtonElement;
   private readonly stereoLed: HTMLElement;
+  private readonly midiButton: HTMLButtonElement;
+  private readonly midiLed: HTMLElement;
+  private readonly midi: MidiController;
+  private midiBusy = false;
+  private midiError: string | null = null;
   private stereoEnabled = false;
   private readonly pilot: HTMLElement;
   private readonly beatLamps: HTMLElement[];
@@ -170,6 +176,9 @@ export class Panel {
     this.fxLed = this.query('#fx-led');
     this.stereoButton = this.query<HTMLButtonElement>('#stereo-button');
     this.stereoLed = this.query('#stereo-led');
+    this.midiButton = this.query<HTMLButtonElement>('#midi-button');
+    this.midiLed = this.query('#midi-led');
+    this.midi = new MidiController(engine);
     this.pilot = this.query('#pilot-lamp');
     this.beatLamps = Array.from(
       this.root.querySelectorAll<HTMLElement>('.beat-lamp'),
@@ -275,6 +284,13 @@ export class Panel {
       this.setStereoEnabled(!this.stereoEnabled);
     });
 
+    this.midiButton.addEventListener('click', () => {
+      void this.toggleMidi();
+    });
+    this.midi.onChange(() => {
+      this.renderMidi();
+    });
+
     this.swingModeButton.addEventListener('click', () => {
       const next = this.swingModeButton.getAttribute('aria-checked') === 'true' ? 0 : 1;
       this.engine.setSwingMode(next);
@@ -298,6 +314,7 @@ export class Panel {
     this.renderSwingMode(this.engine.swingMode);
     this.renderFx();
     this.renderStereo();
+    this.renderMidi();
     this.render(this.engine.panel);
   }
 
@@ -668,6 +685,33 @@ export class Panel {
     this.applyGroupPans();
     this.saveStereoState();
     this.renderStereo();
+  }
+
+  private async toggleMidi(): Promise<void> {
+    if (this.midi.isEnabled) {
+      this.midi.disable();
+      this.updateStatus();
+      return;
+    }
+    if (this.midiBusy) {
+      return;
+    }
+    this.midiBusy = true;
+    this.midiError = null;
+    this.midiButton.disabled = true;
+    try {
+      await this.midi.enable();
+      this.updateStatus();
+    } catch (error: unknown) {
+      this.midiError =
+        error instanceof Error ? error.message : String(error);
+      this.statusLine.textContent = this.midiError;
+      this.statusLine.classList.add('is-error');
+    } finally {
+      this.midiBusy = false;
+      this.midiButton.disabled = false;
+      this.renderMidi();
+    }
   }
 
   private restoreStereoState(): void {
@@ -1086,7 +1130,25 @@ export class Panel {
     this.stereoButton.setAttribute('aria-label', on ? 'Stereo on' : 'Stereo off');
   }
 
+  private renderMidi(): void {
+    const on = this.midi.isEnabled;
+    const devices = this.midi.deviceCount;
+    this.midiLed.classList.toggle('is-on', on);
+    this.midiButton.setAttribute('aria-pressed', on ? 'true' : 'false');
+    this.midiButton.setAttribute(
+      'aria-label',
+      on
+        ? `MIDI on, ${devices} ${devices === 1 ? 'device' : 'devices'}`
+        : 'MIDI off',
+    );
+  }
+
   private updateStatus(): void {
+    if (this.midiError !== null && !this.midi.isEnabled) {
+      this.statusLine.textContent = this.midiError;
+      this.statusLine.classList.add('is-error');
+      return;
+    }
     const selected = variationIndex(this.selectedVariationMask);
     const name =
       (selected < 0
@@ -1100,7 +1162,14 @@ export class Panel {
     const tempo = Math.min(TEMPO_MAX, Math.max(TEMPO_MIN, bpm));
     const keys = countBits(this.selectedMask);
     const combo = keys > 1 ? ` · ${keys}-key combination` : '';
-    this.statusLine.textContent = `${name}${combo} · ${bank} · ${tempo} BPM`;
+    const midi = this.midi.isEnabled
+      ? ` · MIDI: ${
+          this.midi.deviceNames.length > 0
+            ? this.midi.deviceNames.join(', ')
+            : 'no devices'
+        }`
+      : '';
+    this.statusLine.textContent = `${name}${combo} · ${bank} · ${tempo} BPM${midi}`;
     this.statusLine.classList.remove('is-error');
   }
 }
