@@ -11,8 +11,8 @@
   --cabinet-dark: #948d7e;
   --metal: #8b877d;
   --metal-light: #c9c4b8;
-  --face: #181919;
-  --face-soft: #202122;
+  --face: #36372f;
+  --face-soft: #3e3f37;
   --print: #e7dfc7;
   --print-dim: #b8b09a;
   --print-faint: #8d8775;
@@ -24,7 +24,7 @@
   --line-divider: rgb(208 201 178 / 64%);
   --line-soft: rgb(214 206 182 / 24%);
   --orange: #e36a00;
-  --cream: #f0e6c3;
+  --cream: #d6c8a0;
   --green: #3f9b18;
   --print-name: 'Archivo Narrow', 'Arial Narrow', 'Liberation Sans Narrow',
     'Roboto Condensed', 'Helvetica Neue', Arial, sans-serif;
@@ -281,7 +281,7 @@ body {
   border-radius: 3px 3px 8px 8px;
   background: var(--face);
   box-shadow:
-    inset 0 0 0 1px #3a3a36,
+    inset 0 0 0 1px #2c2d28,
     inset 0 2px 9px rgb(0 0 0 / 72%),
     0 1px 0 rgb(255 255 255 / 18%);
 }
@@ -1327,7 +1327,7 @@ body {
 .intro-button {
   border-top-color: #5c5e54;
   border-bottom-color: #050605;
-  background: #33342f;
+  background: #26271f;
 }
 
 .intro-button.is-intro,
@@ -1342,11 +1342,11 @@ body {
 }
 
 .start-button {
-  border-color: #c9bb8c;
-  border-top-color: #fffdf0;
-  border-bottom-color: #8a7a4e;
+  border-color: #bcb196;
+  border-top-color: #f0ead6;
+  border-bottom-color: #8b8068;
   border-radius: 5px;
-  background: #c8b884;
+  background: #beb496;
   box-shadow:
     0 0 0 1px rgb(0 0 0 / 22%),
     0 2px 3px rgb(0 0 0 / 55%);
@@ -1359,11 +1359,11 @@ body {
   border-radius: 0;
   background: linear-gradient(
     180deg,
-    #fffef5 0%,
-    #fff9e2 5%,
+    #f4efdf 0%,
+    #e9e1cd 5%,
     var(--cream) 14%,
     var(--cream) 86%,
-    #e6d9ab 100%
+    #c6bda1 100%
   );
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 55%),
