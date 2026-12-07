@@ -149,6 +149,8 @@ export class Panel {
   private selectedMask = 1 << 13;
   private selectedGroup = 13;
   private selectedVariationMask: Variation = VARIATION_A;
+  /** A local selection has been sent and the engine has not echoed it yet. */
+  private selectionInFlight = false;
 
   /** What the six small knobs control, as set by the top-cover switch. */
   private instrumentMode = INSTRUMENT_MODE_VOLUME;
@@ -419,6 +421,7 @@ export class Panel {
    */
   private requestVariation(mask: Variation): void {
     this.selectedVariationMask = mask & VARIATION_MASK;
+    this.selectionInFlight = true;
     this.engine.setVariation(this.selectedVariationMask);
     this.renderVariation(this.selectedVariationMask);
     this.updateStatus();
@@ -786,6 +789,7 @@ export class Panel {
       this.engine.setSwingMode(data.swingMode);
     }
 
+    this.selectionInFlight = true;
     this.engine.selectGroups(this.selectedMask, this.selectedVariationMask);
   }
 
@@ -909,6 +913,7 @@ export class Panel {
   private requestSelection(mask: number): void {
     this.selectedMask = mask;
     this.selectedGroup = highestGroup(mask);
+    this.selectionInFlight = true;
     this.engine.selectGroups(mask, this.selectedVariationMask);
     this.renderSelection();
     this.updateStatus();
@@ -1056,6 +1061,18 @@ export class Panel {
   }
 
   private render(state: PanelState): void {
+    // The engine reports the asserted panel buttons, which is the truth for
+    // the key and A/B/C lamps. Keep the local gesture state only until the
+    // engine echoes the selection that was just sent.
+    if (
+      !this.selectionInFlight ||
+      (state.groupButtons === this.selectedMask &&
+        state.variationButtons === this.selectedVariationMask)
+    ) {
+      this.selectionInFlight = false;
+      this.selectedMask = state.groupButtons;
+      this.selectedVariationMask = state.variationButtons;
+    }
     if (state.group >= 0) {
       this.selectedGroup = state.group;
     }

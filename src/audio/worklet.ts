@@ -7,6 +7,7 @@ import {
   APPLY_NEXT_CYCLE,
   INITIAL_PANEL_STATE,
   VARIATION_A,
+  VARIATION_MASK,
   VARIATION_NONE,
   type EngineCommand,
   type EngineEvent,
@@ -59,9 +60,11 @@ class KryptonProcessor extends AudioWorkletProcessor {
   private sincePanel = 0;
   private sounding = false;
 
-  /** The selection the panel asked for, and whether it still waits a cycle. */
-  private requestedButtons = 1 << 13;
-  private requestedVariation: Variation = VARIATION_A;
+  /**
+   * Whether a group selection still waits for the cycle wrap. The engine
+   * reports the asserted buttons at once, so the panel state is the source of
+   * the selection to re-assert when a pending change is dropped.
+   */
   private selectionPending = false;
 
   constructor(options: WorkletOptions) {
@@ -199,8 +202,6 @@ class KryptonProcessor extends AudioWorkletProcessor {
     // The machine comes up with Rock 1 A selected and the transport stopped.
     module._kr_select_group(this.context, 13, VARIATION_A);
     module._kr_stop(this.context);
-    this.requestedButtons = 1 << 13;
-    this.requestedVariation = VARIATION_A;
     this.selectionPending = false;
 
     this.emit({ type: 'ready' });
@@ -226,8 +227,8 @@ class KryptonProcessor extends AudioWorkletProcessor {
         if (this.selectionPending) {
           module._kr_select_rhythms(
             this.context,
-            this.requestedButtons,
-            this.requestedVariation,
+            this.panel.groupButtons,
+            this.panel.variationButtons,
           );
           this.selectionPending = false;
         }
@@ -241,8 +242,8 @@ class KryptonProcessor extends AudioWorkletProcessor {
         if (this.selectionPending) {
           module._kr_select_rhythms(
             this.context,
-            this.requestedButtons,
-            this.requestedVariation,
+            this.panel.groupButtons,
+            this.panel.variationButtons,
           );
           this.selectionPending = false;
         }
@@ -255,8 +256,6 @@ class KryptonProcessor extends AudioWorkletProcessor {
         const running = this.panel.running;
         const groupChanged =
           highestGroup(command.buttons) !== this.panel.group;
-        this.requestedButtons = command.buttons;
-        this.requestedVariation = command.variation;
         module._kr_select_rhythms(
           this.context,
           command.buttons | (running && groupChanged ? APPLY_NEXT_CYCLE : 0),
@@ -266,7 +265,6 @@ class KryptonProcessor extends AudioWorkletProcessor {
         break;
       }
       case 'variation':
-        this.requestedVariation = command.variation;
         // A bank change applies at the current step; while a group selection
         // waits for the cycle the library folds it into that pending change,
         // so it lands with the new group instead of the running one.
@@ -335,6 +333,9 @@ class KryptonProcessor extends AudioWorkletProcessor {
     panel.group = group >= 0 ? group : 0;
     panel.variation =
       variation >= 0 ? variationWinner(variation) : VARIATION_NONE;
+    panel.groupButtons = (heap[base + 11] ?? 0) & GROUP_BUTTON_MASK;
+    panel.variationButtons =
+      (heap[base + 12] ?? 0) & VARIATION_MASK;
     panel.running = (heap[base + 2] ?? 0) !== 0;
     panel.lamps = (heap[base + 3] ?? 0) >>> 0;
     panel.stepCount = heap[base + 4] ?? 0;
@@ -345,8 +346,8 @@ class KryptonProcessor extends AudioWorkletProcessor {
 
     if (
       this.selectionPending &&
-      panel.group === highestGroup(this.requestedButtons) &&
-      panel.variation === variationWinner(this.requestedVariation)
+      panel.group === highestGroup(panel.groupButtons) &&
+      panel.variation === variationWinner(panel.variationButtons)
     ) {
       this.selectionPending = false;
     }

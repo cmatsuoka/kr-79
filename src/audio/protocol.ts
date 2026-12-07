@@ -133,6 +133,8 @@ export function masterFromKnob(position: number): number {
 export interface PanelState {
   group: number;
   variation: Variation;
+  groupButtons: number;
+  variationButtons: Variation;
   running: boolean;
   lamps: number;
   stepCount: number;
@@ -145,6 +147,8 @@ export interface PanelState {
 export const INITIAL_PANEL_STATE: PanelState = {
   group: 13,
   variation: VARIATION_A,
+  groupButtons: 1 << 13,
+  variationButtons: VARIATION_A,
   running: false,
   lamps: 0,
   stepCount: 32,

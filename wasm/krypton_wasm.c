@@ -15,7 +15,7 @@
 #define WASM_EXPORT EMSCRIPTEN_KEEPALIVE
 
 /*
- * The panel snapshot, int32[11]:
+ * The panel snapshot, int32[13]:
  *
  *   0  selected rhythm group (0..15), or -1 when there is no view
  *   1  selected A/B/C bank (1, 2 or 4; 0 is unlatched), or -1 when no view
@@ -28,8 +28,10 @@
  *   8  the play phase (KRYPTON_PLAY_*)
  *   9  the current playhead step, zero-based
  *  10  the length of the playing figure in steps
+ *  11  the asserted rhythm buttons, bit n = group n
+ *  12  the asserted A/B/C buttons, a KRYPTON_VARIATION_* bitmask
  */
-static int32_t panel_out[11];
+static int32_t panel_out[13];
 
 WASM_EXPORT uint32_t kr_version(void)
 {
@@ -83,8 +85,9 @@ WASM_EXPORT void kr_trigger(void *ctx, int32_t instrument)
 
 WASM_EXPORT void kr_select_group(void *ctx, int32_t group, int32_t variation)
 {
-    krypton_select_rhythm(ctx, (krypton_rhythm_group)group,
-                          (krypton_variation)variation);
+    krypton_select_rhythm(
+        ctx, KRYPTON_RHYTHM((krypton_rhythm_group)group,
+                            (krypton_variation)variation));
 }
 
 /* The combination behaviour of the panel: bit n is the key of group n, with
@@ -180,8 +183,10 @@ WASM_EXPORT int32_t kr_panel_state(void *ctx)
         panel_out[8] = (int32_t)view.phase;
         panel_out[9] = (int32_t)view.step;
         panel_out[10] = (int32_t)view.step_length;
+        panel_out[11] = (int32_t)view.group_buttons;
+        panel_out[12] = (int32_t)view.variation_buttons;
     } else {
-        for (int i = 0; i < 11; i += 1) {
+        for (int i = 0; i < 13; i += 1) {
             panel_out[i] = 0;
         }
         panel_out[0] = -1;
