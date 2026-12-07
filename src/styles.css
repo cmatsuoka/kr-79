@@ -694,13 +694,13 @@ body {
   justify-content: center;
   gap: 3px;
   flex: 0 0 auto;
-  padding: 4px 0;
+  padding: 4px 3px 4px 0;
 }
 
 .variation-column::before {
   content: '';
   position: absolute;
-  inset: 1px 0 1px 17px;
+  inset: 1px 0 1px 21px;
   z-index: 0;
   border-radius: 3px;
   background: #141613;
