@@ -24,6 +24,7 @@ declare module '*krypton.mjs' {
     _kr_intro_fill(ctx: number): void;
     _kr_running(ctx: number): number;
     _kr_set_tempo(ctx: number, bpm: number): void;
+    _kr_clock_tick(ctx: number): void;
     _kr_set_swing(ctx: number, swingQ16: number): void;
     _kr_set_swing_mode(ctx: number, mode: number): void;
     _kr_set_master_volume(ctx: number, volumeQ16: number): void;

@@ -131,6 +131,12 @@ WASM_EXPORT void kr_set_tempo(void *ctx, int32_t bpm)
     krypton_set_tempo(ctx, (uint16_t)bpm, 0u);
 }
 
+/* A zero tempo is the library's external-clock sentinel. */
+WASM_EXPORT void kr_clock_tick(void *ctx)
+{
+    krypton_clock_tick(ctx);
+}
+
 WASM_EXPORT void kr_set_swing(void *ctx, int32_t swing_q16)
 {
     krypton_set_swing(ctx, swing_q16);

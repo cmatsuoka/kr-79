@@ -165,6 +165,8 @@ export type EngineCommand =
   | { type: 'variation'; variation: Variation }
   | { type: 'introFill' }
   | { type: 'tempo'; bpm: number }
+  | { type: 'externalClock'; on: boolean; bpm?: number }
+  | { type: 'clockTick' }
   | { type: 'swing'; value: number }
   | { type: 'swingMode'; mode: number }
   | { type: 'masterVolume'; value: number }

@@ -14,7 +14,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 KRYPTON_REPO="${KRYPTON_REPO:-https://github.com/cmatsuoka/libkrypton.git}"
 # Pinned for reproducibility. Update deliberately.
-KRYPTON_COMMIT="${KRYPTON_COMMIT:-a197fc09cf2a1f273a465685743a3f47e02c0ba1}"
+KRYPTON_COMMIT="${KRYPTON_COMMIT:-41b3efc55e9ef8ffe856f053b895e2ad1a614ff9}"
 # A local checkout to build from instead of the pinned commit.
 KRYPTON_SOURCE="${KRYPTON_SOURCE:-}"
 # The sources the build actually compiles: a copy of the sources above.
@@ -106,7 +106,7 @@ cat > "$OUT_DIR/version.ts" <<EOF
 export const LIBKRYPTON_VERSION = '${VERSION_MAJOR}.${VERSION_MINOR}.${VERSION_PATCH}';
 EOF
 
-EXPORTED_FUNCTIONS='["_malloc","_free","_kr_version","_kr_group_count","_kr_variation_count","_kr_instrument_count","_kr_volume_group_count","_kr_create","_kr_destroy","_kr_reset","_kr_process","_kr_trigger","_kr_select_group","_kr_select_rhythms","_kr_set_variation","_kr_start","_kr_stop","_kr_intro_fill","_kr_running","_kr_set_tempo","_kr_set_swing","_kr_set_swing_mode","_kr_set_master_volume","_kr_set_group_volume","_kr_set_group_pan","_kr_set_group_reverb_send","_kr_set_instr_pan","_kr_panel_state"]'
+EXPORTED_FUNCTIONS='["_malloc","_free","_kr_version","_kr_group_count","_kr_variation_count","_kr_instrument_count","_kr_volume_group_count","_kr_create","_kr_destroy","_kr_reset","_kr_process","_kr_trigger","_kr_select_group","_kr_select_rhythms","_kr_set_variation","_kr_start","_kr_stop","_kr_intro_fill","_kr_running","_kr_set_tempo","_kr_clock_tick","_kr_set_swing","_kr_set_swing_mode","_kr_set_master_volume","_kr_set_group_volume","_kr_set_group_pan","_kr_set_group_reverb_send","_kr_set_instr_pan","_kr_panel_state"]'
 
 # shellcheck disable=SC2086
 "$EMCC" \

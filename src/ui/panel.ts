@@ -136,9 +136,19 @@ export class Panel {
   private readonly stereoLed: HTMLElement;
   private readonly midiButton: HTMLButtonElement;
   private readonly midiLed: HTMLElement;
+  private readonly syncButton: HTMLButtonElement;
+  private readonly syncLed: HTMLElement;
   private readonly midi: MidiController;
   private midiBusy = false;
   private midiError: string | null = null;
+  /** Whether the steps follow the external MIDI clock. */
+  private syncOn = false;
+  /** Whether the player waits for the clock's start. */
+  private midiArmed = false;
+  /** Which figure the armed player begins with when the clock starts. */
+  private armMode: 'start' | 'intro' = 'start';
+  /** The tempo the clock reports, or zero while it says nothing usable. */
+  private clockTempo = 0;
   private stereoEnabled = false;
   private readonly pilot: HTMLElement;
   private readonly beatLamps: HTMLElement[];
@@ -180,7 +190,18 @@ export class Panel {
     this.stereoLed = this.query('#stereo-led');
     this.midiButton = this.query<HTMLButtonElement>('#midi-button');
     this.midiLed = this.query('#midi-led');
+    this.syncButton = this.query<HTMLButtonElement>('#sync-button');
+    this.syncLed = this.query('#sync-led');
     this.midi = new MidiController(engine);
+    this.midi.setClockHandlers({
+      onPulse: () => this.engine.midiPulse(),
+      onStart: () => this.onClockStart(),
+      onStop: () => this.onClockStop(),
+      onTempo: (bpm) => {
+        this.clockTempo = bpm;
+        this.updateStatus();
+      },
+    });
     this.pilot = this.query('#pilot-lamp');
     this.beatLamps = Array.from(
       this.root.querySelectorAll<HTMLElement>('.beat-lamp'),
@@ -257,6 +278,10 @@ export class Panel {
     this.mount('#volume-knob', this.volumeKnob);
 
     this.startButton.addEventListener('click', () => {
+      if (this.syncOn) {
+        this.toggleArmedReplay('start');
+        return;
+      }
       if (this.engine.panel.running) {
         // The engine drops a selection that waits for the end of the cycle
         // when it stops. Give the keys that are still pressed back to it
@@ -273,6 +298,10 @@ export class Panel {
     });
 
     this.introButton.addEventListener('click', () => {
+      if (this.syncOn) {
+        this.toggleArmedReplay('intro');
+        return;
+      }
       this.engine.introFill();
     });
 
@@ -288,6 +317,9 @@ export class Panel {
 
     this.midiButton.addEventListener('click', () => {
       void this.toggleMidi();
+    });
+    this.syncButton.addEventListener('click', () => {
+      this.toggleSync();
     });
     this.midi.onChange(() => {
       this.renderMidi();
@@ -317,6 +349,7 @@ export class Panel {
     this.renderFx();
     this.renderStereo();
     this.renderMidi();
+    this.renderSync();
     this.render(this.engine.panel);
   }
 
@@ -692,7 +725,9 @@ export class Panel {
 
   private async toggleMidi(): Promise<void> {
     if (this.midi.isEnabled) {
+      this.disableSync();
       this.midi.disable();
+      this.renderMidi();
       this.updateStatus();
       return;
     }
@@ -715,6 +750,131 @@ export class Panel {
       this.midiButton.disabled = false;
       this.renderMidi();
     }
+  }
+
+  /** Follow the MIDI clock with the SYNC button, or stop following it. */
+  private toggleSync(): void {
+    if (this.syncOn) {
+      this.disableSync();
+      return;
+    }
+    if (!this.midi.isEnabled) {
+      this.updateStatus();
+      return;
+    }
+    this.syncOn = true;
+    this.midiArmed = false;
+    this.armMode = 'start';
+    this.clockTempo = 0;
+    this.midi.enableSync();
+    this.engine.setExternalClock(true);
+    this.setClockControlsEnabled(false);
+    this.renderSync();
+    this.renderArmed();
+    this.updateStatus();
+  }
+
+  private disableSync(): void {
+    if (!this.syncOn) {
+      return;
+    }
+    this.syncOn = false;
+    this.midiArmed = false;
+    this.clockTempo = 0;
+    this.midi.disableSync();
+    this.engine.setExternalClock(false, this.engine.tempo);
+    this.setClockControlsEnabled(true);
+    this.renderSync();
+    this.renderArmed();
+    this.updateStatus();
+  }
+
+  /** The tempo and swing knobs are owned by the clock while the sync is on. */
+  private setClockControlsEnabled(enabled: boolean): void {
+    this.tempoKnob.setEnabled(enabled);
+    this.swingKnob.setEnabled(enabled);
+  }
+
+  /**
+   * In sync mode the transport buttons do not start the machine: they arm it,
+   * and the machine plays when the clock sends its start. The arming survives
+   * a clock stop, so the next start plays again; a press while armed takes the
+   * waiting back and stops a playing machine.
+   */
+  private toggleArmedReplay(mode: 'start' | 'intro'): void {
+    if (!this.midiArmed) {
+      this.midiArmed = true;
+      this.armMode = mode;
+      this.renderArmed();
+      this.updateStatus();
+      return;
+    }
+    this.midiArmed = false;
+    if (this.engine.panel.running) {
+      this.stopPlaying();
+    }
+    this.renderArmed();
+    this.updateStatus();
+  }
+
+  private onClockStart(): void {
+    if (!this.midiArmed) {
+      return;
+    }
+    if (this.armMode === 'intro') {
+      this.engine.introFill();
+      return;
+    }
+    this.engine.selectGroups(this.selectedMask, this.selectedVariationMask);
+    void this.engine.start();
+  }
+
+  private onClockStop(): void {
+    if (this.engine.panel.running) {
+      this.stopPlaying();
+    }
+    this.renderArmed();
+    this.updateStatus();
+  }
+
+  private stopPlaying(): void {
+    this.engine.stop();
+    // A stopped transport takes the pressed keys at once, so the machine does
+    // not roll back to the rhythm that was sounding.
+    this.engine.selectGroups(this.selectedMask, this.selectedVariationMask);
+  }
+
+  private renderSync(): void {
+    this.syncLed.classList.toggle('is-on', this.syncOn);
+    this.syncButton.setAttribute('aria-pressed', this.syncOn ? 'true' : 'false');
+    this.syncButton.setAttribute(
+      'aria-label',
+      this.syncOn ? 'MIDI sync on' : 'MIDI sync off',
+    );
+    this.syncButton.disabled = !this.midi.isEnabled;
+  }
+
+  /** Show whether the player waits for the clock's start. */
+  private renderArmed(): void {
+    const armed = this.syncOn && this.midiArmed;
+    const waiting = armed && !this.engine.panel.running;
+    this.introLamp.classList.toggle('is-armed', waiting);
+    this.startButton.classList.toggle('is-armed', armed);
+    this.introButton.classList.toggle('is-armed', armed);
+    const label = this.syncOn
+      ? armed
+        ? 'Armed for the MIDI clock: press to disarm'
+        : 'Arm for the MIDI clock'
+      : 'Start and stop';
+    this.startButton.setAttribute('aria-label', label);
+    this.introButton.setAttribute(
+      'aria-label',
+      this.syncOn
+        ? armed
+          ? 'Armed for the MIDI clock: press to disarm'
+          : 'Arm the intro for the MIDI clock'
+        : 'Intro and fill in',
+    );
   }
 
   private restoreStereoState(): void {
@@ -1083,6 +1243,7 @@ export class Panel {
       state.beatsPerMeasure,
     );
     this.renderLamps(state.lamps);
+    this.renderArmed();
     this.updateStatus();
   }
 
@@ -1158,6 +1319,8 @@ export class Panel {
         ? `MIDI on, ${devices} ${devices === 1 ? 'device' : 'devices'}`
         : 'MIDI off',
     );
+    // Sync needs the MIDI inputs: without them its button is inert.
+    this.syncButton.disabled = !on;
   }
 
   private updateStatus(): void {
@@ -1179,6 +1342,11 @@ export class Panel {
     const tempo = Math.min(TEMPO_MAX, Math.max(TEMPO_MIN, bpm));
     const keys = countBits(this.selectedMask);
     const combo = keys > 1 ? ` · ${keys}-key combination` : '';
+    const sync = this.syncOn
+      ? ` · MIDI sync${
+          this.clockTempo > 0 ? ` ${this.clockTempo} BPM` : ''
+        }${this.midiArmed ? ' · armed' : ''}`
+      : '';
     const midi = this.midi.isEnabled
       ? ` · MIDI: ${
           this.midi.deviceNames.length > 0
@@ -1186,7 +1354,7 @@ export class Panel {
             : 'no devices'
         }`
       : '';
-    this.statusLine.textContent = `${name}${combo} · ${bank} · ${tempo} BPM${midi}`;
+    this.statusLine.textContent = `${name}${combo} · ${bank} · ${tempo} BPM${sync}${midi}`;
     this.statusLine.classList.remove('is-error');
   }
 }

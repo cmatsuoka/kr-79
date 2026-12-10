@@ -57,6 +57,7 @@ export class KryptonEngine {
   private fatal: Error | null = null;
   private pending: EngineCommand[] = [];
   private settings = defaultSettings();
+  private externalClockOn = false;
   private panelState: PanelState = { ...INITIAL_PANEL_STATE };
   private panelListeners = new Set<(state: PanelState) => void>();
   private errorListeners = new Set<(message: string) => void>();
@@ -95,6 +96,10 @@ export class KryptonEngine {
 
   get swingMode(): number {
     return this.settings.swingMode;
+  }
+
+  get externalClock(): boolean {
+    return this.externalClockOn;
   }
 
   get fxEnabled(): boolean {
@@ -171,8 +176,33 @@ export class KryptonEngine {
   }
 
   setTempo(bpm: number): void {
+    if (this.externalClockOn) {
+      // The clock drives the steps: the tempo setting is not used.
+      return;
+    }
     this.settings.tempo = Math.min(380, Math.max(38, Math.round(bpm)));
     this.post({ type: 'tempo', bpm: this.settings.tempo });
+  }
+
+  /**
+   * Put the sequencer under an external 24-PPQN MIDI clock, or hand the
+   * tempo back to the knob. On, the engine holds its playhead until a clock
+   * arrives; off, the given tempo resumes the internal clock from wherever
+   * the clock-driven steps left the playhead.
+   */
+  setExternalClock(on: boolean, bpm = this.settings.tempo): void {
+    this.externalClockOn = on;
+    if (on) {
+      this.post({ type: 'externalClock', on: true });
+      return;
+    }
+    this.settings.tempo = Math.min(380, Math.max(38, Math.round(bpm)));
+    this.post({ type: 'externalClock', on: false, bpm: this.settings.tempo });
+  }
+
+  /** One 24-PPQN clock pulse of the followed MIDI clock. */
+  midiPulse(): void {
+    this.post({ type: 'clockTick' });
   }
 
   setSwing(valueQ16: number): void {
@@ -359,7 +389,11 @@ export class KryptonEngine {
   }
 
   private applySettings(): void {
-    this.post({ type: 'tempo', bpm: this.settings.tempo });
+    if (this.externalClockOn) {
+      this.post({ type: 'externalClock', on: true });
+    } else {
+      this.post({ type: 'tempo', bpm: this.settings.tempo });
+    }
     this.post({ type: 'swing', value: this.settings.swing });
     this.post({ type: 'swingMode', mode: this.settings.swingMode });
     this.post({ type: 'masterVolume', value: this.settings.masterVolume });

@@ -116,6 +116,7 @@ export class Knob {
   private readonly scaleEnd: number;
   private value: number;
   private dragging = false;
+  private enabled = true;
   private startY = 0;
   private startValue = 0;
 
@@ -304,6 +305,9 @@ export class Knob {
     element.addEventListener(
       'wheel',
       (event) => {
+        if (!this.enabled) {
+          return;
+        }
         event.preventDefault();
         const step = (options.max - options.min) * 0.01;
         const next = clamp(
@@ -345,6 +349,13 @@ export class Knob {
     return this.value;
   }
 
+  /** Make the knob usable or inert while another source owns it. */
+  setEnabled(enabled: boolean): void {
+    this.enabled = enabled;
+    this.element.classList.toggle('is-disabled', !enabled);
+    this.element.setAttribute('aria-disabled', enabled ? 'false' : 'true');
+  }
+
   /** Update the spoken description when the knob's function changes. */
   setDescription(
     ariaLabel: string,
@@ -361,6 +372,9 @@ export class Knob {
   }
 
   private readonly onPointerDown = (event: PointerEvent): void => {
+    if (!this.enabled) {
+      return;
+    }
     event.preventDefault();
     this.dragging = true;
     this.startY = event.clientY;
@@ -391,6 +405,9 @@ export class Knob {
   };
 
   private readonly onDoubleClick = (): void => {
+    if (!this.enabled) {
+      return;
+    }
     const reset = this.options.defaultValue;
     if (reset === undefined) {
       return;

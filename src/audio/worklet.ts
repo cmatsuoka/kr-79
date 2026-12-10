@@ -59,6 +59,8 @@ class KryptonProcessor extends AudioWorkletProcessor {
   private lastPanel: PanelState = { ...INITIAL_PANEL_STATE };
   private sincePanel = 0;
   private sounding = false;
+  /** Whether the steps follow the external 24-PPQN MIDI clock. */
+  private externalClock = false;
 
   /**
    * Whether a group selection still waits for the cycle wrap. The engine
@@ -274,7 +276,28 @@ class KryptonProcessor extends AudioWorkletProcessor {
         module._kr_intro_fill(this.context);
         break;
       case 'tempo':
+        if (this.externalClock) {
+          // The tempo setting is ignored while the clock drives the steps.
+          break;
+        }
         module._kr_set_tempo(this.context, command.bpm);
+        break;
+      case 'externalClock':
+        if (command.on) {
+          this.externalClock = true;
+          module._kr_set_tempo(this.context, 0);
+        } else {
+          this.externalClock = false;
+          const bpm = command.bpm ?? 0;
+          if (bpm > 0) {
+            module._kr_set_tempo(this.context, Math.round(bpm));
+          }
+        }
+        break;
+      case 'clockTick':
+        if (this.externalClock) {
+          module._kr_clock_tick(this.context);
+        }
         break;
       case 'swing':
         module._kr_set_swing(this.context, command.value);

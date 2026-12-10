@@ -906,6 +906,15 @@ body {
   transform: translateY(2px);
 }
 
+.fx-button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.fx-button:disabled:active {
+  transform: none;
+}
+
 .fx-led {
   position: absolute;
   left: 10px;
@@ -1287,8 +1296,39 @@ body {
     inset 0 0 2px #fff3e4;
 }
 
+/* The player is armed and waits for the MIDI clock: the intro lamp keeps
+   breathing instead of burning steadily. */
+.intro-lamp.is-armed {
+  animation: intro-lamp-wait 1.3s ease-in-out infinite;
+}
+
+@keyframes intro-lamp-wait {
+  0%,
+  60%,
+  100% {
+    background: #a03822;
+    box-shadow:
+      0 0 3px rgb(255 58 31 / 40%),
+      inset 0 0 2px #fff3e4;
+  }
+  45% {
+    background: #ff4529;
+    box-shadow:
+      0 0 5px #ff3a1f,
+      0 0 12px rgb(255 58 31 / 70%),
+      inset 0 0 2px #fff3e4;
+  }
+}
+
 .knob.is-off .knob-pointer-line {
   stroke: #a52d1c;
+}
+
+/* A knob owned by another source (the MIDI clock owns tempo and swing while
+   the sync is on) keeps its place but cannot be turned. */
+.knob.is-disabled {
+  opacity: 0.45;
+  pointer-events: none;
 }
 
 .transport-socket {
