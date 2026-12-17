@@ -14,7 +14,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 KRYPTON_REPO="${KRYPTON_REPO:-https://github.com/cmatsuoka/libkrypton.git}"
 # Pinned for reproducibility. Update deliberately.
-KRYPTON_COMMIT="${KRYPTON_COMMIT:-af67a1a8ae16639c43393ff706058671981ad31a}"
+KRYPTON_COMMIT="${KRYPTON_COMMIT:-25c03f8426535660b66731983018fe1987d9dce3}"
 # A local checkout to build from instead of the pinned commit.
 KRYPTON_SOURCE="${KRYPTON_SOURCE:-}"
 # The sources the build actually compiles: a copy of the sources above.
